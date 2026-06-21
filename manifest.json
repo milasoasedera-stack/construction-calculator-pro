@@ -1,0 +1,47 @@
+{
+  "name": "Construction Calculator Pro",
+  "short_name": "CC Pro",
+  "description": "Calculatrice professionnelle pour la construction, la charpente, la toiture, les escaliers, les conversions, les surfaces et les volumes.",
+
+  "start_url": "./index.html",
+  "scope": "./",
+
+  "display": "fullscreen",
+  "orientation": "portrait",
+
+  "background_color": "#1e1e1e",
+  "theme_color": "#1e1e1e",
+
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+
+  "categories": [
+    "productivity",
+    "utilities",
+    "business"
+  ],
+
+  "lang": "fr-CA",
+  "dir": "ltr",
+
+  "screenshots": [
+  {
+    "src": "assets/screenshot-home.png",
+    "sizes": "1440x3120",
+    "type": "image/png",
+    "form_factor": "narrow"
+  }
+  ]
+}

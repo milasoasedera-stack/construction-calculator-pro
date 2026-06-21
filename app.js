@@ -1,0 +1,1968 @@
+"use strict";
+let deferredPrompt = null;
+
+const installButtons = [
+  document.getElementById("installBtnWelcome"),
+  document.getElementById("installBtnAbout")
+];
+
+const isIOS =
+  /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone;
+
+function showInstallButtons(text) {
+  installButtons.forEach((btn) => {
+    if (!btn) return;
+
+    btn.hidden = false;
+
+    if (text) {
+      btn.textContent = text;
+    }
+  });
+}
+
+function hideInstallButtons() {
+  installButtons.forEach((btn) => {
+    if (btn) {
+      btn.hidden = true;
+    }
+  });
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredPrompt = event;
+
+  if (!isIOS && !isStandalone) {
+    showInstallButtons("📲 Installer sur votre téléphone");
+  }
+});
+
+if (isIOS && !isStandalone) {
+  showInstallButtons("📲 Installer sur iPhone");
+}
+
+installButtons.forEach((btn) => {
+  btn?.addEventListener("click", async () => {
+    if (isIOS) {
+      alert(
+        "Pour installer Construction Calculator Pro :\n\n" +
+        "1. Touchez le bouton Partager\n" +
+        "2. Choisissez 'Sur l'écran d'accueil'\n" +
+        "3. Touchez Ajouter"
+      );
+      return;
+    }
+
+    if (!deferredPrompt) return;
+
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+
+    deferredPrompt = null;
+    hideInstallButtons();
+  });
+});
+/* =========================================================
+   Construction calculator Pro
+   Bloc 1/6 — Base, variables, affichage, sauvegarde
+========================================================= */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const welcomeModal =
+  document.getElementById("welcomeModal");
+
+const acceptTerms =
+  document.getElementById("acceptTerms");
+
+const declineTerms =
+  document.getElementById("declineTerms");
+
+if (!localStorage.getItem("cmp_terms_accepted")) {
+  welcomeModal?.classList.add("show");
+}
+
+acceptTerms?.addEventListener("click", () => {
+
+  localStorage.setItem(
+    "cmp_terms_accepted",
+    "true"
+  );
+
+  welcomeModal?.classList.remove("show");
+});
+
+  declineTerms?.addEventListener("click", () => {
+
+  window.close();
+
+  location.href = "about:blank";
+});
+  const logoText = document.getElementById("logoText");
+  
+  const themeBtn = document.getElementById("themeBtn");
+
+const themes = ["light", "default", "emerald","nature","horror","rose"];
+
+let themeIndex = load("cmp_theme_index_v2", 0);
+
+document.body.dataset.theme = themes[themeIndex] || "light";
+ updateLogoByTheme(); 
+themeBtn?.addEventListener("click", () => {
+  themeIndex = (themeIndex + 1) % themes.length;
+  save("cmp_theme_index_v2", themeIndex);
+  document.body.dataset.theme = themes[themeIndex];
+  updateLogoByTheme();
+});
+  const app = document.getElementById("app");
+
+  const formulaDisplay = document.getElementById("formulaDisplay");
+  const subDisplay = document.getElementById("subDisplay");
+  const ansDisplay = document.getElementById("ansDisplay");
+
+  const beforeCursor = document.getElementById("displayBeforeCursor");
+  const afterCursor = document.getElementById("displayAfterCursor");
+  const mainDisplay = document.getElementById("mainDisplay");
+
+  const shiftBtn = document.getElementById("shiftBtn");
+
+  const historyBtn = document.getElementById("historyBtn");
+  const closeHistory = document.getElementById("closeHistory");
+  const historyPanel = document.getElementById("historyPanel");
+  const historyList = document.getElementById("historyList");
+  const clearHistory = document.getElementById("clearHistory");
+  const exportHistory = document.getElementById("exportHistory");
+
+  const aboutBtn = document.getElementById("aboutBtn");
+  const aboutModal = document.getElementById("aboutModal");
+  const closeAbout = document.getElementById("closeAbout");
+  
+
+  let currentInput = load("cmp_current_input", "0");
+  let backupInputOnCrash = "";
+
+  let cursorIndex = load("cmp_cursor_index", currentInput.length);
+  if (cursorIndex > currentInput.length) cursorIndex = currentInput.length;
+  if (cursorIndex < 0) cursorIndex = 0;
+
+  let isCalculated = false;
+  let isShiftActive = false;
+  let isConvActive = false;
+
+  let savedCalculations = load("cmp_history", []);
+
+  let lastResultValue = load("cmp_last_result_value", 0);
+  let lastResultDimensions = load("cmp_last_result_dimensions", 0);
+
+  let rafterData = {
+    pitch: null,
+    rise: null,
+    run: null,
+    diagonal: null
+  };
+
+  
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+function updateLogoByTheme() {
+  if (!logoText) return;
+
+  if (document.body.dataset.theme === "horror") {
+    logoText.innerHTML = "☠ Not Death CC Pro☠";
+  } else {
+    logoText.innerHTML = "Construction Calculator Pro";
+  }
+}
+  
+  function load(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : JSON.parse(value);
+    } catch {
+      return fallback;
+    }
+  }
+
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
+  function saveState() {
+    save("cmp_current_input", currentInput);
+    save("cmp_cursor_index", cursorIndex);
+    save("cmp_last_result_value", lastResultValue);
+    save("cmp_last_result_dimensions", lastResultDimensions);
+  }
+
+  function formatNumber(value, decimals = 4) {
+    return parseFloat(Number(value).toFixed(decimals)).toString();
+  }
+
+  function updateDisplay() {
+    if (beforeCursor && afterCursor) {
+      if (isCalculated) {
+        beforeCursor.textContent = currentInput;
+        afterCursor.textContent = "";
+      } else {
+        beforeCursor.textContent = currentInput.slice(0, cursorIndex);
+        afterCursor.textContent = currentInput.slice(cursorIndex);
+      }
+    } else if (mainDisplay) {
+      mainDisplay.textContent = currentInput;
+    }
+
+    if (ansDisplay) {
+      if (lastResultDimensions === 1) {
+        ansDisplay.textContent = decimalToImperial(lastResultValue);
+      } else {
+        ansDisplay.textContent = formatNumber(lastResultValue);
+      }
+    }
+
+    saveState();
+  }
+
+  function autoScrollScreen() {
+    setTimeout(() => {
+      const cursorNode = document.querySelector(".cursor");
+      if (cursorNode) {
+        cursorNode.scrollIntoView({
+          behavior: "smooth",
+          inline: "center",
+          block: "nearest"
+        });
+      }
+    }, 30);
+  }
+
+  function setShift(active) {
+    isShiftActive = active;
+    shiftBtn?.classList.toggle("active", active);
+    app?.classList.toggle("shift-active", active);
+  }
+
+  function setConv(active) {
+    isConvActive = active;
+    document
+      .querySelector('[data-action="conv"]')
+      ?.classList.toggle("active", active);
+  }
+
+  function showError(message) {
+    currentInput = "Erreur";
+    if (subDisplay) subDisplay.textContent = message;
+    isCalculated = true;
+    updateDisplay();
+  }
+  /* =========================================================
+   Bloc 2/6 — Boutons, SHIFT, Conv, curseur, saisie
+========================================================= */
+
+  function insertAtCursor(textToInsert) {
+    if (currentInput === "0" && textToInsert !== ".") {
+      currentInput = textToInsert;
+      cursorIndex = textToInsert.length;
+    } else {
+      const leftSide = currentInput.slice(0, cursorIndex);
+      const rightSide = currentInput.slice(cursorIndex);
+
+      currentInput = leftSide + textToInsert + rightSide;
+      cursorIndex = leftSide.length + textToInsert.length;
+    }
+
+    isCalculated = false;
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  function clearAll() {
+    currentInput = "0";
+    backupInputOnCrash = "";
+    cursorIndex = 1;
+
+    isCalculated = false;
+
+    setShift(false);
+    setConv(false);
+
+    rafterData = {
+      pitch: null,
+      rise: null,
+      run: null,
+      diagonal: null
+    };
+
+    if (subDisplay) subDisplay.textContent = "Prêt";
+    if (formulaDisplay) formulaDisplay.textContent = "0";
+
+    updateDisplay();
+  }
+
+  function backspace() {
+    let leftSide = currentInput.slice(0, cursorIndex);
+    const rightSide = currentInput.slice(cursorIndex);
+
+    if (leftSide.endsWith(" ")) {
+      leftSide = leftSide.slice(0, -3);
+    } else if (leftSide.endsWith("Ans")) {
+      leftSide = leftSide.slice(0, -3);
+    } else {
+      leftSide = leftSide.slice(0, -1);
+    }
+
+    currentInput = leftSide + rightSide;
+    cursorIndex = leftSide.length;
+
+    if (currentInput === "") {
+      currentInput = "0";
+      cursorIndex = 1;
+    }
+
+    isCalculated = false;
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  function moveCursorLeft() {
+    if (cursorIndex > 0) {
+      if (currentInput[cursorIndex - 1] === " ") {
+        cursorIndex = Math.max(0, cursorIndex - 2);
+      } else {
+        cursorIndex--;
+      }
+    }
+
+    isCalculated = false;
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  function moveCursorRight() {
+    if (cursorIndex < currentInput.length) {
+      if (currentInput[cursorIndex] === " ") {
+        cursorIndex = Math.min(currentInput.length, cursorIndex + 2);
+      } else {
+        cursorIndex++;
+      }
+    }
+
+    isCalculated = false;
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  function insertUnit(unit) {
+    const unitMap = {
+      ft: "'",
+      feet: "'",
+      in: '"',
+      inch: '"',
+
+      m: "m",
+      cm: "cm",
+      mm: "mm",
+      yds: "yd",
+
+      cm3: "cm³",
+
+      inch2: "inch²",
+      po2: "inch²"
+    };
+
+    insertAtCursor(unitMap[unit] || unit);
+  }
+
+  function insertFractionSymbol() {
+    let leftPart = currentInput.slice(0, cursorIndex);
+    const rightPart = currentInput.slice(cursorIndex);
+
+    if (/(\d+)"(\d+)$/.test(leftPart)) {
+      leftPart = leftPart.replace(/(\d+)"(\d+)$/, "$1-$2/");
+    } else if (/'(\d+)$/.test(leftPart)) {
+      leftPart = leftPart.replace(/'(\d+)$/, '\'0"-$1/');
+    } else if (/(\d+)$/.test(leftPart)) {
+      leftPart = leftPart.replace(/(\d+)$/, "$1/");
+    } else {
+      leftPart += "/";
+    }
+
+    currentInput = leftPart + rightPart;
+    cursorIndex = leftPart.length;
+
+    isCalculated = false;
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  shiftBtn?.addEventListener("click", () => {
+    setShift(!isShiftActive);
+  });
+
+  
+
+  document.querySelectorAll(".key").forEach((button) => {
+    button.addEventListener("click", () => handleButton(button));
+  });
+
+  function handleButton(button) {
+    const action = button.dataset.action || "";
+    const value = button.dataset.value ?? null;
+    const unit = button.dataset.unit ?? null;
+    const shiftFunc = button.dataset.shift ?? null;
+
+    if (
+      (currentInput === "Erreur" || currentInput === "Syntaxe invalide") &&
+      (action === "left" || action === "right")
+    ) {
+      currentInput = backupInputOnCrash || "0";
+      cursorIndex = currentInput.length;
+      isCalculated = false;
+      updateDisplay();
+      return;
+    }
+if (isConvActive && (unit || action === "fraction")) {
+  let targetUnit = unit || "fraction";
+
+  if (isShiftActive && button.dataset.shift) {
+    targetUnit = button.dataset.shift;
+  }
+
+  executeUnitConversion(targetUnit);
+  return;
+}
+
+if (isShiftActive && shiftFunc) {
+  executeMathShift(shiftFunc);
+  return;
+}
+
+    if (
+      isCalculated &&
+      (value || unit || action === "sqrt" || action === "fraction" || action === "ans") &&
+      !isConvActive
+    ) {
+      currentInput = "0";
+      cursorIndex = 1;
+      isCalculated = false;
+    }
+
+    if (action === "left") {
+      moveCursorLeft();
+      return;
+    }
+
+    if (action === "right") {
+      moveCursorRight();
+      return;
+    }
+
+    if (action === "clear") {
+      if (isShiftActive) {
+        document.getElementById("helpPanel")?.classList.add("open");
+        setShift(false);
+        return;
+      }
+
+      clearAll();
+      return;
+    }
+
+    if (action === "backspace") {
+      backspace();
+      return;
+    }
+
+    if (action === "conv") {
+      setConv(!isConvActive);
+      return;
+    }
+
+    
+
+    if (action === "calculate") {
+      if (isShiftActive) {
+        insertAtCursor("Ans");
+        setShift(false);
+        return;
+      }
+
+      backupInputOnCrash = currentInput;
+      executeGlobalCalculation();
+      return;
+    }
+
+    if (action === "stair") {
+  if (
+    currentInput.startsWith("Rise:") &&
+    rafterData.rise &&
+    rafterData.run
+  ) {
+    calculateStairFromRoofData();
+  } else {
+    executeGlobalCalculation();
+    calculateStairMaster();
+  }
+
+  return;
+    }
+    if (["pitch", "rise", "run", "diag", "hip"].includes(action)) {
+      const typeMap = {
+        pitch: "pitch",
+        rise: "rise",
+        run: "run",
+        diag: "diagonal",
+        hip: "hipv"
+      };
+
+      handleTrigCalculations(typeMap[action]);
+      return;
+    }
+
+    if (action === "sqrt") {
+      executeDirectMath("sqrt");
+      return;
+    }
+
+    if (action === "ans") {
+      insertAtCursor("Ans");
+      return;
+    }
+
+    if (action === "fraction") {
+      insertFractionSymbol();
+      return;
+    }
+
+    if (value !== null) {
+      if (value === "(" || value === ")") {
+        insertAtCursor(` ${value} `);
+      } else {
+        insertAtCursor(value);
+      }
+
+      return;
+    }
+
+    if (unit !== null) {
+      insertUnit(unit);
+      return;
+    }
+
+    updateDisplay();
+  }
+  /* =========================================================
+   Bloc 3/6 — Fractions, conversions, unités
+========================================================= */
+
+  function normalizeUnitName(unit) {
+    const map = {
+      ft: "feet",
+      feet: "feet",
+
+      in: "inch",
+      inch: "inch",
+
+      yds: "yds",
+
+      feet2: "feet2",
+      feet3: "feet3",
+
+      pi2: "feet2",
+      pi3: "feet3",
+
+      po2: "inch2",
+      po3: "inch3",
+
+      inch2: "inch2",
+      inch3: "inch3",
+
+      m2: "m2",
+      cm2: "cm2",
+      m3: "m3",
+      cm3: "cm3"
+    };
+
+    return map[unit] || unit;
+  }
+
+  function isArea(text) {
+    return /feet²|feet2|pi²|pi2|inch²|inch2|po²|po2|m²|m2|cm²|cm2|yd²|yd2/i.test(text);
+  }
+
+  function isVolume(text) {
+    return /feet³|feet3|pi³|pi3|inch³|inch3|po³|po3|m³|m3|cm³|cm3|yd³|yd3/i.test(text);
+  }
+
+  function parseToInches(inputStr) {
+    let clean = String(inputStr).trim();
+
+    if (!clean) return 0;
+
+    if (clean.includes("Ans")) {
+      clean = clean.replace(
+        /Ans\s*(feet²|feet2|pi²|pi2|inch²|inch2|po²|po2|m²|cm²|feet³|feet3|pi³|pi3|inch³|inch3|po³|po3|m³|cm³)/gi,
+        "Ans"
+      );
+
+      clean = clean.replace(/Ans/g, `(${lastResultValue})`);
+    }
+
+    clean = clean
+      .replace(/feet³|feet3|pi³|pi3/gi, " * 1728")
+      .replace(/inch³|inch3|po³|po3/gi, "")
+      .replace(/cm³|cm3/gi, " * 0.061023744")
+      .replace(/m³|m3/gi, " * 61023.744")
+
+      .replace(/feet²|feet2|pi²|pi2/gi, " * 144")
+      .replace(/inch²|inch2|po²|po2/gi, "")
+      .replace(/cm²|cm2/gi, " * 0.15500031")
+      .replace(/m²|m2/gi, " * 1550.0031")
+
+      .replace(/yd²|yd2/gi, " * 1296")
+      .replace(/yd³|yd3/gi, " * 46656");
+
+    clean = clean
+      .replace(/(\d+(?:\.\d+)?)\s*mm/gi, "($1 / 25.4)")
+      .replace(/(\d+(?:\.\d+)?)\s*cm(?!²|³)/gi, "($1 / 2.54)")
+      .replace(/(\d+(?:\.\d+)?)\s*m(?!m|²|³)/gi, "($1 * 39.3700787)")
+      .replace(/(\d+(?:\.\d+)?)\s*yd/gi, "($1 * 36)");
+
+    clean = clean
+      .replace(/(\d+)'0"-(\d+)\/(\d+)"/g, "($1*12 + $2/$3)")
+      .replace(/(\d+)'(\d+)-(\d+)\/(\d+)"/g, "($1*12 + $2 + $3/$4)")
+      .replace(/(\d+)-(\d+)\/(\d+)"/g, "($1 + $2/$3)")
+      .replace(/(\d+)\/(\d+)"/g, "($1/$2)")
+      .replace(/(\d+)'\s*(\d+)"/g, "($1*12 + $2)")
+      .replace(/(\d+)'/g, "($1*12)")
+      .replace(/(\d+)"/g, "$1");
+
+    if (!/[A-Za-z'"²³/()]/.test(inputStr)) {
+
+  const n = parseFloat(inputStr);
+
+  if (!isNaN(n)) {
+    return n;
+  }
+
+  return null;
+}
+
+    if (!/^[0-9+\-*/().\s]+$/.test(clean)) {
+      return null;
+    }
+
+    try {
+      return Function(`"use strict"; return (${clean})`)();
+    } catch {
+      return null;
+    }
+  }
+
+  function decimalToImperial(totalInches, forceFeet = false) {
+    if (isNaN(totalInches) || !isFinite(totalInches)) {
+      return '0"';
+    }
+
+    const sign = totalInches < 0 ? "-" : "";
+
+    totalInches = Math.abs(totalInches);
+
+    let feet = Math.floor(totalInches / 12);
+    let remainingInches = totalInches % 12;
+    let wholeInches = Math.floor(remainingInches);
+    let sixteenths = Math.round((remainingInches - wholeInches) * 16);
+
+    if (sixteenths === 16) {
+      wholeInches += 1;
+      sixteenths = 0;
+    }
+
+    if (wholeInches === 12) {
+      feet += 1;
+      wholeInches = 0;
+    }
+
+    const feetStr = feet > 0 || forceFeet ? `${feet}'` : "";
+
+    if (sixteenths === 0) {
+      if (feet === 0 && wholeInches === 0 && !forceFeet) {
+        return `${sign}0"`;
+      }
+
+      return `${sign}${feetStr}${wholeInches}"`.trim();
+    }
+
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const commonDivisor = gcd(sixteenths, 16);
+
+    const num = sixteenths / commonDivisor;
+    const den = 16 / commonDivisor;
+
+    if (wholeInches === 0 && (feet > 0 || forceFeet)) {
+      return `${sign}${feetStr}0-${num}/${den}"`;
+    }
+
+    if (wholeInches === 0) {
+      return `${sign}${num}/${den}"`;
+    }
+
+    return `${sign}${feetStr}${wholeInches}-${num}/${den}"`.trim();
+  }
+
+  function executeUnitConversion(targetUnit) {
+    const rawInput = currentInput.trim();
+
+    if (!rawInput) return;
+
+    const canonicalTarget = normalizeUnitName(targetUnit);
+
+    if (canonicalTarget === "fraction") {
+      const totalInches = parseToInches(rawInput);
+
+      if (totalInches !== null && !isNaN(totalInches)) {
+        currentInput = decimalToImperial(totalInches);
+
+        if (subDisplay) {
+          subDisplay.textContent = `${(totalInches * 2.54).toFixed(2)} cm`;
+        }
+      }
+
+      setConv(false);
+      setShift(false);
+
+      isCalculated = true;
+      cursorIndex = currentInput.length;
+
+      updateDisplay();
+      return;
+    }
+
+    let converted = "";
+    let metricEquivalent = "";
+
+    if (
+      ["feet3", "cm3", "m3", "inch3"].includes(canonicalTarget) ||
+      isVolume(rawInput)
+    ) {
+      const valueInIn3 = parseToInches(rawInput);
+
+      if (valueInIn3 === null || isNaN(valueInIn3)) {
+        showError("Erreur conversion volume");
+        return;
+      }
+
+      switch (canonicalTarget) {
+        case "feet3":
+          converted = formatNumber(valueInIn3 / 1728) + " feet³";
+          metricEquivalent = formatNumber(valueInIn3 / 61023.744) + " m³";
+          break;
+
+        case "m3":
+          converted = formatNumber(valueInIn3 / 61023.744) + " m³";
+          metricEquivalent = formatNumber(valueInIn3 / 1728) + " feet³";
+          break;
+
+        case "cm3":
+          converted = formatNumber(valueInIn3 * 16.387064) + " cm³";
+          metricEquivalent = formatNumber(valueInIn3 / 1728) + " feet³";
+          break;
+
+        case "inch3":
+          converted = formatNumber(valueInIn3) + " inch³";
+          metricEquivalent = formatNumber(valueInIn3 / 1728) + " feet³";
+          break;
+      }
+    } else if (
+      ["feet2", "m2", "cm2", "inch2"].includes(canonicalTarget) ||
+      isArea(rawInput)
+    ) {
+      const valueInIn2 = parseToInches(rawInput);
+
+      if (valueInIn2 === null || isNaN(valueInIn2)) {
+        showError("Erreur conversion surface");
+        return;
+      }
+
+      switch (canonicalTarget) {
+        case "feet2":
+          converted = formatNumber(valueInIn2 / 144) + " feet²";
+          metricEquivalent = formatNumber(valueInIn2 / 1550.0031) + " m²";
+          break;
+
+        case "m2":
+          converted = formatNumber(valueInIn2 / 1550.0031) + " m²";
+          metricEquivalent = formatNumber(valueInIn2 / 144) + " feet²";
+          break;
+
+        case "cm2":
+          converted = formatNumber(valueInIn2 * 6.4516) + " cm²";
+          metricEquivalent = formatNumber(valueInIn2 / 144) + " feet²";
+          break;
+
+        case "inch2":
+          converted = formatNumber(valueInIn2) + " inch²";
+          metricEquivalent = formatNumber(valueInIn2 / 144) + " feet²";
+          break;
+      }
+    } else {
+      const valInInches = parseToInches(rawInput);
+
+      if (valInInches === null || isNaN(valInInches)) {
+        showError("Erreur conversion longueur");
+        return;
+      }
+
+      switch (canonicalTarget) {
+        case "m":
+          converted = (valInInches * 0.0254).toFixed(3) + "m";
+          metricEquivalent = converted;
+          break;
+
+        case "cm":
+          converted = (valInInches * 2.54).toFixed(2) + "cm";
+          metricEquivalent = converted;
+          break;
+
+        case "mm":
+          converted = (valInInches * 25.4).toFixed(0) + "mm";
+          metricEquivalent = converted;
+          break;
+
+        case "feet":
+          converted = decimalToImperial(valInInches, true);
+          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          break;
+
+        case "inch":
+          converted = formatNumber(valInInches) + '"';
+          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          break;
+
+        case "yds":
+          converted = formatNumber(valInInches / 36) + " yd";
+          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          break;
+      }
+    }
+
+    if (!converted) {
+      showError("Conversion non disponible");
+      return;
+    }
+
+    currentInput = converted;
+
+    if (subDisplay) {
+      subDisplay.textContent = metricEquivalent;
+    }
+
+    setConv(false);
+    setShift(false);
+
+    isCalculated = true;
+    cursorIndex = currentInput.length;
+
+    updateDisplay();
+  }
+  /* =========================================================
+   Bloc 4/6 — Moteur de calcul principal
+========================================================= */
+
+  function detectDimensions(text) {
+  const expr = text
+    .replace(/pi²/gi, "feet²")
+    .replace(/pi³/gi, "feet³")
+    .replace(/po²/gi, "inch²")
+    .replace(/po³/gi, "inch³");
+
+  const tokens = expr.split(/([×÷+\-()])/).filter(t => t.trim() !== "");
+
+  let currentDimension = null;
+  let pendingOperator = "+";
+
+  function getTokenDimension(token) {
+    if (/feet³|feet3|inch³|inch3|m³|m3|cm³|cm3|yd³|yd3/i.test(token)) return 3;
+    if (/feet²|feet2|inch²|inch2|m²|m2|cm²|cm2|yd²|yd2/i.test(token)) return 2;
+    if (/[m'"]|yd/i.test(token)) return 1;
+    if (/Ans/i.test(token)) return lastResultDimensions;
+    return 0;
+  }
+
+  function combineDimensions(left, operator, right) {
+    if (operator === "×") return left + right;
+    if (operator === "÷") return Math.max(0, left - right);
+
+    if (operator === "+" || operator === "-") {
+      if (left === 0) return right;
+      if (right === 0) return left;
+      return Math.max(left, right);
+    }
+
+    return right;
+  }
+
+  for (const token of tokens) {
+    const clean = token.trim();
+
+    if (["×", "÷", "+", "-"].includes(clean)) {
+      pendingOperator = clean;
+      continue;
+    }
+
+    if (clean === "(" || clean === ")") {
+      continue;
+    }
+
+    const dim = getTokenDimension(clean);
+
+    if (currentDimension === null) {
+      currentDimension = dim;
+    } else {
+      currentDimension = combineDimensions(
+        currentDimension,
+        pendingOperator,
+        dim
+      );
+    }
+  }
+
+  if (currentDimension === null) return 0;
+
+  if (currentDimension > 3) return 3;
+
+  return currentDimension;
+  }
+
+function validateDimensions(expression) {
+
+  const tokens = expression
+    .split(/([+\-])/)
+    .filter(t => t.trim() !== "");
+
+  let previousDim = null;
+
+  for (const token of tokens) {
+
+    const clean = token.trim();
+
+    if (clean === "+" || clean === "-") {
+      continue;
+    }
+
+    const dim = detectDimensions(clean);
+
+    if (previousDim === null) {
+      previousDim = dim;
+      continue;
+    }
+
+    if (
+      previousDim !== 0 &&
+      dim !== 0 &&
+      previousDim !== dim
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+  
+function executeGlobalCalculation() {
+  try {
+    if (!currentInput || currentInput === "0") return;
+
+    const originalInput = currentInput
+      .replace(/x/gi, "×")
+      .replace(/\*/g, "×")
+      .replace(/pi²/gi, "feet²")
+      .replace(/pi³/gi, "feet³")
+      .replace(/po²/gi, "inch²")
+      .replace(/po³/gi, "inch³");
+
+    if (formulaDisplay) {
+      formulaDisplay.textContent = originalInput;
+    }
+
+    const totalDimensions = detectDimensions(originalInput);
+    if (!validateDimensions(originalInput)) {
+
+  currentInput = "Erreur";
+
+  if (subDisplay) {
+    subDisplay.textContent =
+      "Dimensions incompatibles";
+  }
+
+  isCalculated = true;
+  updateDisplay();
+  return;
+    }
+    const parsedExpr = convertExpressionUnits(originalInput);
+
+    if (!/^[0-9+\-*/().\s]+$/.test(parsedExpr)) {
+      throw new Error("expression invalide");
+    }
+
+    const resultInInches = Function(`"use strict"; return (${parsedExpr})`)();
+
+    if (!isFinite(resultInInches)) {
+      throw new Error("résultat invalide");
+    }
+
+    lastResultValue = resultInInches;
+    lastResultDimensions = totalDimensions;
+
+    if (totalDimensions === 0) {
+      currentInput = formatNumber(resultInInches);
+      lastResultValue = resultInInches;
+      lastResultDimensions = 0;
+
+      if (subDisplay) {
+        subDisplay.textContent = "";
+      }
+
+      addHistoryItem(originalInput, currentInput);
+      finishCalculation();
+      return;
+    }
+
+    let finalMainResult = "";
+    let finalSubResult = "";
+
+    if (totalDimensions >= 3) {
+      finalMainResult = formatNumber(resultInInches / 1728) + " feet³";
+      finalSubResult = formatNumber(resultInInches / 61023.744) + " m³";
+      lastResultDimensions = 3;
+    } else if (totalDimensions === 2) {
+      finalMainResult = formatNumber(resultInInches / 144) + " feet²";
+      finalSubResult = formatNumber(resultInInches / 1550.0031) + " m²";
+      lastResultDimensions = 2;
+    } else {
+      finalMainResult = decimalToImperial(resultInInches);
+      finalSubResult = (resultInInches * 2.54).toFixed(1) + " cm";
+      lastResultDimensions = 1;
+    }
+
+    currentInput = finalMainResult;
+
+    if (subDisplay) {
+      subDisplay.textContent = finalSubResult;
+    }
+
+    addHistoryItem(originalInput, `${finalMainResult} [${finalSubResult}]`);
+    finishCalculation();
+  } catch {
+    currentInput = "Syntaxe invalide";
+
+    if (subDisplay) {
+      subDisplay.textContent = "◄ ou ► pour éditer";
+    }
+
+    isCalculated = true;
+    updateDisplay();
+  }
+}
+  function convertExpressionUnits(expression) {
+  let expr = expression
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/Ans/g, String(lastResultValue))
+
+    .replace(/feet³|feet3|pi³|pi3/gi, "*1728")
+    .replace(/inch³|inch3|po³|po3/gi, "")
+    .replace(/cm³|cm3/gi, "*0.061023744")
+    .replace(/m³|m3/gi, "*61023.744")
+
+    .replace(/feet²|feet2|pi²|pi2/gi, "*144")
+    .replace(/inch²|inch2|po²|po2/gi, "")
+    .replace(/cm²|cm2/gi, "*0.15500031")
+    .replace(/m²|m2/gi, "*1550.0031")
+    .replace(/yd²|yd2/gi, "*1296")
+    .replace(/yd³|yd3/gi, "*46656");
+
+  expr = expr
+    .replace(/(\d+(?:\.\d+)?)\s*mm/gi, "($1/25.4)")
+    .replace(/(\d+(?:\.\d+)?)\s*cm(?!²|³)/gi, "($1/2.54)")
+    .replace(/(\d+(?:\.\d+)?)\s*m(?!m|²|³)/gi, "($1*39.3700787)")
+    .replace(/(\d+(?:\.\d+)?)\s*yd/gi, "($1*36)");
+
+  expr = expr
+    .replace(/(\d+)'0"-(\d+)\/(\d+)"/g, "($1*12+$2/$3)")
+    .replace(/(\d+)'(\d+)-(\d+)\/(\d+)"/g, "($1*12+$2+$3/$4)")
+    .replace(/(\d+)-(\d+)\/(\d+)"/g, "($1+$2/$3)")
+    .replace(/(\d+)\/(\d+)"/g, "($1/$2)")
+    .replace(/(\d+)'\s*(\d+)"/g, "($1*12+$2)")
+    .replace(/(\d+)'/g, "($1*12)")
+    .replace(/(\d+)"/g, "$1");
+
+  return expr;
+  }
+  
+  function finishCalculation() {
+    isCalculated = true;
+    cursorIndex = currentInput.length;
+
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+  function executeDirectMath(type) {
+  const val = parseToInches(currentInput);
+  const oldDisplay = currentInput;
+
+  const hasUnits =
+    /[m'"’]|feet²|feet3|inch²|inch3|cm³|m³/i.test(oldDisplay);
+
+  if (val === null || isNaN(val)) {
+    showError("Valeur invalide");
+    return;
+  }
+
+  if (type === "sqrt") {
+  if (val < 0) {
+    showError("Racine impossible");
+    return;
+  }
+
+  const original = currentInput
+  .toLowerCase()
+  .replace(/³/g, "3")
+  .replace(/²/g, "2");
+
+let res;
+
+  // Volume -> surface équivalente
+  // Exemple : 64 feet³ -> 16 feet²
+  if (
+    original.includes("feet³") ||
+    original.includes("feet3") ||
+    original.includes("inch³") ||
+    original.includes("inch3") ||
+    original.includes("m³") ||
+    original.includes("m3") ||
+    original.includes("cm3")
+  ) {
+    const areaInInches2 = Math.pow(val, 2 / 3);
+
+    if (original.includes("m³") || original.includes("m3")) {
+      currentInput = formatNumber(areaInInches2 / 1550.0031) + " m²";
+      if (subDisplay) {
+        subDisplay.textContent =
+          formatNumber(areaInInches2 / 144) + " feet²";
+      }
+    } else if (original.includes("cm3")) {
+  const cm3Value = parseFloat(currentInput.replace(/[^\d.]/g, ""));
+  const cm2Result = Math.pow(cm3Value, 2 / 3);
+
+  currentInput = formatNumber(cm2Result) + " cm²";
+
+  if (subDisplay) {
+    subDisplay.textContent =
+      formatNumber(cm2Result / 6.4516) + " inch²";
+  }
+
+  lastResultValue = cm2Result / 6.4516;
+  lastResultDimensions = 2;
+  finishCalculation();
+  return;
+} else if (original.includes("inch³") || original.includes("inch3")) {
+      currentInput = formatNumber(areaInInches2) + " inch²";
+      if (subDisplay) {
+        subDisplay.textContent =
+          formatNumber(areaInInches2 / 144) + " feet²";
+      }
+    } else {
+      currentInput = formatNumber(areaInInches2 / 144) + " feet²";
+      if (subDisplay) {
+        subDisplay.textContent =
+          formatNumber(areaInInches2 / 1550.0031) + " m²";
+      }
+    }
+
+    lastResultValue = areaInInches2;
+    lastResultDimensions = 2;
+    finishCalculation();
+    return;
+  }
+
+  // Surface -> longueur
+  if (
+    original.includes("feet²") ||
+    original.includes("feet2") ||
+    original.includes("inch²") ||
+    original.includes("inch2") ||
+    original.includes("m²") ||
+    original.includes("m2") ||
+    original.includes("cm²") ||
+    original.includes("cm2")
+  ) {
+    res = Math.sqrt(val);
+    currentInput = decimalToImperial(res);
+
+    if (subDisplay) {
+      subDisplay.textContent = (res * 2.54).toFixed(2) + " cm";
+    }
+
+    lastResultValue = res;
+    lastResultDimensions = 1;
+    finishCalculation();
+    return;
+  }
+
+  // Longueur ou nombre simple
+  res = Math.sqrt(val);
+
+  currentInput = hasUnits
+    ? decimalToImperial(res)
+    : formatNumber(res);
+
+  if (subDisplay) {
+    subDisplay.textContent = `√(${oldDisplay})`;
+  }
+
+  lastResultValue = res;
+  lastResultDimensions = hasUnits ? 1 : 0;
+
+  finishCalculation();
+  return;
+}
+
+  if (type === "cbrt") {
+    const original = currentInput.toLowerCase();
+    let res;
+
+    if (original.includes("feet³") || original.includes("feet3")) {
+      res = Math.cbrt(val / 1728);
+      currentInput = formatNumber(res) + " feet";
+
+      if (subDisplay) {
+        subDisplay.textContent = (res * 30.48).toFixed(2) + " cm";
+      }
+
+      lastResultValue = res * 12;
+    } else if (original.includes("inch³") || original.includes("inch3")) {
+      res = Math.cbrt(val);
+      currentInput = formatNumber(res) + '"';
+
+      if (subDisplay) {
+        subDisplay.textContent = (res * 2.54).toFixed(2) + " cm";
+      }
+
+      lastResultValue = res;
+    } else {
+      res = Math.cbrt(val);
+      currentInput = formatNumber(res);
+      lastResultValue = res;
+    }
+
+    lastResultDimensions = 1;
+
+    finishCalculation();
+    return;
+  }
+}
+
+  function executeMathShift(func) {
+    const val = parseToInches(currentInput);
+
+    if (func === "cbrt") {
+      executeDirectMath("cbrt");
+    } else if (func === "m2") {
+      insertAtCursor("m²");
+    } else if (func === "cm2") {
+      insertAtCursor("cm²");
+    } else if (func === "m3") {
+      insertAtCursor("m³");
+    } else if (func === "feet2" || func === "pi2") {
+      insertAtCursor("feet²");
+    } else if (func === "feet3" || func === "pi3") {
+      insertAtCursor("feet³");
+    } else if (func === "inch3" || func === "po3") {
+      insertAtCursor("inch³");
+    } else if (func === "help") {
+
+  const helpModal =
+    document.getElementById("helpModal");
+
+  helpModal?.classList.add("show");
+    } else if (func === "pow2") {
+      if (val !== null && !isNaN(val)) {
+        const res = val * val;
+
+        currentInput = formatNumber(res / 144) + " feet²";
+
+        if (subDisplay) {
+          subDisplay.textContent = formatNumber(res / 1550.0031) + " m²";
+        }
+
+        lastResultValue = res;
+        lastResultDimensions = 2;
+
+        finishCalculation();
+      }
+    }
+
+    setShift(false);
+  }
+  /* =========================================================
+   Bloc 5/6 — Stair Master, Roof Master, Hip/V
+========================================================= */
+
+  function calculateStairMaster() {
+    const totalHeightInches = parseToInches(currentInput);
+
+    if (!totalHeightInches || totalHeightInches <= 0) {
+      currentInput = "H. Totale ?";
+      updateDisplay();
+      return;
+    }
+
+    const targetRiser = 7.25;
+
+    const risers = Math.round(totalHeightInches / targetRiser) || 1;
+    const riserHt = totalHeightInches / risers;
+
+    const treads = risers - 1;
+
+    let treadW = 24.5 - 2 * riserHt;
+
+    if (treadW < 9.5) {
+      treadW = 9.5;
+    }
+
+    const run = treads * treadW;
+
+    const limon = Math.sqrt(
+      Math.pow(run, 2) +
+      Math.pow(totalHeightInches - riserHt, 2)
+    );
+
+    const originalFormulaReport =
+      `Stair H.Totale: ${decimalToImperial(totalHeightInches)}`;
+
+    currentInput =
+      `${risers}R à ${decimalToImperial(riserHt)} | G: ${decimalToImperial(treadW)}`;
+
+    if (subDisplay) {
+      subDisplay.textContent =
+        `Limon: ${decimalToImperial(limon)} | Recul Tot: ${decimalToImperial(run)}`;
+    }
+
+    addHistoryItem(
+      originalFormulaReport,
+      `${currentInput} [${subDisplay?.textContent || ""}]`
+    );
+
+    isCalculated = true;
+    cursorIndex = currentInput.length;
+
+    updateDisplay();
+    autoScrollScreen();
+  }
+
+function calculateStairFromRoofData() {
+  const totalHeightInches = rafterData.rise;
+  const maxRunInches = rafterData.run;
+
+  if (!totalHeightInches || !maxRunInches) {
+    showError("Rise et Run requis");
+    return;
+  }
+
+  const MM_PER_INCH = 25.4;
+
+  // Mode par défaut : escalier privé résidentiel Québec / CNB
+  const CODE = {
+    name: "Escalier privé résidentiel",
+    riserMin: 125 / MM_PER_INCH,
+    riserMax: 200 / MM_PER_INCH,
+    treadMin: 210 / MM_PER_INCH,
+treadMax: 355 / MM_PER_INCH,
+    comfortMin: 23.5,
+    comfortMax: 25.5
+  };
+
+  if (totalHeightInches < CODE.riserMin) {
+    currentInput = "Données incohérentes";
+    if (subDisplay) {
+      subDisplay.textContent =
+        `Hauteur totale trop faible : ${decimalToImperial(totalHeightInches)} < contremarche min ${decimalToImperial(CODE.riserMin)}`;
+    }
+    isCalculated = true;
+    updateDisplay();
+    return;
+  }
+
+  if (maxRunInches < CODE.treadMin) {
+    currentInput = "Course insuffisante";
+    if (subDisplay) {
+      subDisplay.textContent =
+        `Run disponible ${decimalToImperial(maxRunInches)} < giron min ${decimalToImperial(CODE.treadMin)}`;
+    }
+    isCalculated = true;
+    updateDisplay();
+    return;
+  }
+
+  let best = null;
+
+  const minRisers = Math.ceil(totalHeightInches / CODE.riserMax);
+  const maxRisers = Math.floor(totalHeightInches / CODE.riserMin);
+
+  if (minRisers > maxRisers) {
+    currentInput = "Aucune solution";
+    if (subDisplay) {
+      subDisplay.textContent =
+        "Impossible de respecter les hauteurs de contremarche permises.";
+    }
+    isCalculated = true;
+    updateDisplay();
+    return;
+  }
+
+  for (let risers = minRisers; risers <= maxRisers; risers++) {
+    const riserHt = totalHeightInches / risers;
+    const treads = risers - 1;
+
+    if (treads <= 0) continue;
+
+    const maxPossibleTread = maxRunInches / treads;
+
+    if (maxPossibleTread < CODE.treadMin) {
+      continue;
+    }
+
+  const treadW = maxRunInches / treads;
+const totalRun = maxRunInches;
+
+    
+    const comfort = 2 * riserHt + treadW;
+
+    const isCodeOk =
+      riserHt >= CODE.riserMin &&
+      riserHt <= CODE.riserMax &&
+      treadW >= CODE.treadMin &&
+      treadW <= CODE.treadMax &&
+      totalRun <= maxRunInches;
+
+    if (!isCodeOk) continue;
+
+    const comfortPenalty =
+      comfort < CODE.comfortMin
+        ? CODE.comfortMin - comfort
+        : comfort > CODE.comfortMax
+          ? comfort - CODE.comfortMax
+          : 0;
+
+    const score =
+      Math.abs(riserHt - 7.25) * 2 +
+      Math.abs(treadW - 10.5) +
+      comfortPenalty * 3 +
+      Math.abs(maxRunInches - totalRun) * 0.02;
+
+    if (!best || score < best.score) {
+      best = {
+        risers,
+        treads,
+        riserHt,
+        treadW,
+        totalRun,
+        comfort,
+        score
+      };
+    }
+  }
+
+  if (!best) {
+
+    let closest = null;
+
+    for (let risers = 3; risers <= 25; risers++) {
+
+        const riserHt = totalHeightInches / risers;
+        const treads = risers - 1;
+
+        if (treads <= 0) continue;
+
+        const treadW = maxRunInches / treads;
+
+        const comfort = 2 * riserHt + treadW;
+
+        const score =
+            Math.abs(riserHt - 7.25) +
+            Math.abs(treadW - 10.5);
+
+        if (!closest || score < closest.score) {
+
+            closest = {
+                risers,
+                treads,
+                riserHt,
+                treadW,
+                totalRun: maxRunInches,
+                comfort,
+                score
+            };
+        }
+    }
+
+    best = closest;
+
+    best.notIdeal = true;
+  }
+  const limon = Math.sqrt(
+    Math.pow(best.totalRun, 2) +
+    Math.pow(totalHeightInches, 2)
+  );
+
+  const comfortOk =
+    best.comfort >= CODE.comfortMin &&
+    best.comfort <= CODE.comfortMax;
+
+  let normText = "";
+
+if (best.notIdeal) {
+
+    normText =
+      "⚠️ Escalier réalisable mais hors recommandations idéales";
+
+} else if (comfortOk) {
+
+    normText =
+      "✅ Conforme CNB/QC privé";
+
+} else {
+
+    normText =
+      "✅ Conforme dimensions | ⚠️ confort à vérifier";
+}
+
+  currentInput =
+    `${best.risers}R à ${decimalToImperial(best.riserHt)} | ` +
+    `G: ${decimalToImperial(best.treadW)}`;
+
+  if (subDisplay) {
+    subDisplay.textContent =
+      `Run max: ${decimalToImperial(maxRunInches)} | ` +
+      `Run utilisé: ${decimalToImperial(best.totalRun)} | ` +
+      `Limon: ${decimalToImperial(limon)} | ` +
+      `2R+G: ${decimalToImperial(best.comfort)} | ${normText}`;
+  }
+
+  addHistoryItem(
+    `Stair depuis toiture | Rise: ${decimalToImperial(totalHeightInches)} | Run max: ${decimalToImperial(maxRunInches)}`,
+    `${currentInput} [${subDisplay?.textContent || ""}]`
+  );
+
+  lastResultValue = limon;
+  lastResultDimensions = 1;
+
+  isCalculated = true;
+  cursorIndex = currentInput.length;
+
+  updateDisplay();
+  autoScrollScreen();
+}
+  
+  function handleTrigCalculations(type) {
+    const val = parseToInches(currentInput);
+
+    if (type === "hipv") {
+      if (rafterData.run && rafterData.pitch) {
+        const diagStandard = Math.sqrt(
+          Math.pow(rafterData.run, 2) +
+          Math.pow((rafterData.pitch / 12) * rafterData.run, 2)
+        );
+
+        const lengthHip = Math.sqrt(
+          Math.pow(diagStandard, 2) +
+          Math.pow(rafterData.run, 2)
+        );
+
+        const oldInputLog =
+          `Calcul Hip/V (Pitch: ${rafterData.pitch}, Run: ${decimalToImperial(rafterData.run)})`;
+
+        currentInput = decimalToImperial(lengthHip);
+
+        if (subDisplay) {
+          subDisplay.textContent =
+            `Arêtier/Noue | Métrique: ${(lengthHip * 2.54).toFixed(1)} cm`;
+        }
+
+        addHistoryItem(
+          oldInputLog,
+          `${currentInput} [${subDisplay?.textContent || ""}]`
+        );
+
+        isCalculated = true;
+        cursorIndex = currentInput.length;
+
+        lastResultValue = lengthHip;
+        lastResultDimensions = 1;
+
+        updateDisplay();
+        return;
+      }
+
+      if (subDisplay) {
+        subDisplay.textContent = "Manque Pitch & Run";
+      }
+
+      return;
+    }
+
+    if (type === "pitch") {
+      rafterData.pitch =
+        val <= 0 || isNaN(val) ? 4 : val;
+
+      if (subDisplay) {
+        subDisplay.textContent =
+          `Pitch enregistré: ${rafterData.pitch}" / 12"`;
+      }
+    } else {
+      rafterData[type] = val;
+
+      if (subDisplay) {
+        subDisplay.textContent =
+          `${type.toUpperCase()} enregistré: ${decimalToImperial(val)}`;
+      }
+    }
+
+    solveRafterTriangle();
+
+    if (!isCalculated) {
+      currentInput = "0";
+      cursorIndex = 1;
+    }
+
+    updateDisplay();
+  }
+
+  function solveRafterTriangle() {
+    const p = rafterData.pitch;
+    const rise = rafterData.rise;
+    const run = rafterData.run;
+    const diag = rafterData.diagonal;
+
+    if (
+      run !== null &&
+      rise !== null &&
+      diag === null &&
+      p === null
+    ) {
+      rafterData.diagonal =
+        Math.sqrt(Math.pow(run, 2) + Math.pow(rise, 2));
+
+      rafterData.pitch =
+        (rise / run) * 12;
+
+      printTrigResult(
+        "diagonal",
+        `Run:${decimalToImperial(run)}|Rise:${decimalToImperial(rise)}`
+      );
+    }
+
+    else if (
+      rise !== null &&
+      p !== null &&
+      run === null &&
+      diag === null
+    ) {
+      rafterData.run =
+        (rise / p) * 12;
+
+      rafterData.diagonal =
+        Math.sqrt(Math.pow(rise, 2) + Math.pow(rafterData.run, 2));
+
+      printTrigResult(
+        "diagonal",
+        `Pitch:${p}"|Rise:${decimalToImperial(rise)}`
+      );
+    }
+
+    else if (
+      rise !== null &&
+      diag !== null &&
+      run === null &&
+      p === null
+    ) {
+      if (diag > rise) {
+        rafterData.run =
+          Math.sqrt(Math.pow(diag, 2) - Math.pow(rise, 2));
+
+        rafterData.pitch =
+          (rise / rafterData.run) * 12;
+
+        printTrigResult(
+          "diagonal",
+          `Rise:${decimalToImperial(rise)}|Diag:${decimalToImperial(diag)}`
+        );
+      } else if (subDisplay) {
+        subDisplay.textContent = "Erreur: Diag doit être > Rise";
+      }
+    }
+
+    else if (
+      run !== null &&
+      diag !== null &&
+      rise === null &&
+      p === null
+    ) {
+      if (diag > run) {
+        rafterData.rise =
+          Math.sqrt(Math.pow(diag, 2) - Math.pow(run, 2));
+
+        rafterData.pitch =
+          (rafterData.rise / run) * 12;
+
+        printTrigResult(
+          "diagonal",
+          `Run:${decimalToImperial(run)}|Diag:${decimalToImperial(diag)}`
+        );
+      } else if (subDisplay) {
+        subDisplay.textContent = "Erreur: Diag doit être > Run";
+      }
+    }
+
+    else if (
+      run !== null &&
+      p !== null &&
+      rise === null &&
+      diag === null
+    ) {
+      rafterData.rise =
+        (p / 12) * run;
+
+      rafterData.diagonal =
+        Math.sqrt(Math.pow(rafterData.rise, 2) + Math.pow(run, 2));
+
+      printTrigResult(
+        "diagonal",
+        `Pitch:${p}"|Run:${decimalToImperial(run)}`
+      );
+    }
+
+    else if (
+      p !== null &&
+      diag !== null &&
+      run === null &&
+      rise === null
+    ) {
+      const pitchFactor =
+        1 + Math.pow(p / 12, 2);
+
+      rafterData.run =
+        Math.sqrt(Math.pow(diag, 2) / pitchFactor);
+
+      rafterData.rise =
+        (p / 12) * rafterData.run;
+
+      printTrigResult(
+        "diagonal",
+        `Pitch:${p}"|Diag:${decimalToImperial(diag)}`
+      );
+    }
+  }
+
+  function printTrigResult(target, mathContext) {
+  const rise = rafterData.rise || 0;
+  const run = rafterData.run || 0;
+  const diag = rafterData.diagonal || 0;
+  const pitch = rafterData.pitch || 0;
+
+  currentInput =
+    `Rise: ${decimalToImperial(rise)} | ` +
+    `Run: ${decimalToImperial(run)} | ` +
+    `Diag: ${decimalToImperial(diag)} | ` +
+    `Pitch: ${pitch.toFixed(1)}`;
+
+  if (subDisplay) {
+    subDisplay.textContent =
+      `R: ${(rise * 2.54).toFixed(1)} cm | ` +
+      `Run: ${(run * 2.54).toFixed(1)} cm | ` +
+      `Diag: ${(diag * 2.54).toFixed(1)} cm`;
+  }
+
+  addHistoryItem(
+    `Trig (${mathContext})`,
+    `${currentInput} [${subDisplay?.textContent || ""}]`
+  );
+
+  isCalculated = true;
+  cursorIndex = currentInput.length;
+
+  lastResultValue = diag;
+  lastResultDimensions = 1;
+}
+  /* =========================================================
+   Bloc 6/6 — Historique, À propos, export, fin
+========================================================= */
+
+  function addHistoryItem(exp, res) {
+    savedCalculations.unshift({
+      exp,
+      res,
+      date: new Date().toLocaleString("fr-CA")
+    });
+
+    savedCalculations = savedCalculations.slice(0, 100);
+
+    save("cmp_history", savedCalculations);
+
+    renderHistory();
+  }
+
+  function renderHistory() {
+  if (!historyList) return;
+
+  historyList.innerHTML = "";
+
+  if (savedCalculations.length === 0) {
+    historyList.innerHTML =
+      `<p style="text-align:center;color:#aaa;">Aucun calcul enregistré</p>`;
+    return;
+  }
+
+  savedCalculations.forEach((item) => {
+    const div = document.createElement("div");
+    div.className = "history-item";
+
+    div.innerHTML = `
+      <small style="color:#aaa;">${item.date || ""}</small>
+      <div style="margin-top:6px;font-weight:600;">
+        ${escapeHtml(item.exp)}
+      </div>
+      <div style="margin-top:6px;color:#ffb300;font-weight:800;">
+        = ${escapeHtml(item.res)}
+      </div>
+    `;
+
+    historyList.appendChild(div);
+  });
+  }
+
+  function exportHistoryFile() {
+    const content = savedCalculations
+      .map((item) => {
+        return `${item.date || ""}\n${item.exp}\n${item.res}\n`;
+      })
+      .join("\n");
+
+    const blob = new Blob(
+      [content],
+      { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "historique-construction-master.txt";
+    a.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+const helpBtn = document.getElementById("helpBtn");
+const helpModal = document.getElementById("helpModal");
+const closeHelp = document.getElementById("closeHelp");
+closeHelp?.addEventListener("click", () => {
+    helpModal.classList.remove("show");
+});
+
+  historyBtn?.addEventListener("click", () => {
+    historyPanel?.classList.add("open");
+  });
+
+  closeHistory?.addEventListener("click", () => {
+    historyPanel?.classList.remove("open");
+  });
+
+  clearHistory?.addEventListener("click", () => {
+    savedCalculations = [];
+    save("cmp_history", savedCalculations);
+    renderHistory();
+  });
+
+  exportHistory?.addEventListener("click", () => {
+    exportHistoryFile();
+  });
+
+  aboutBtn?.addEventListener("click", () => {
+    aboutModal?.classList.add("show");
+  });
+
+  closeAbout?.addEventListener("click", () => {
+    aboutModal?.classList.remove("show");
+  });
+
+  aboutModal?.addEventListener("click", (event) => {
+    if (event.target === aboutModal) {
+      aboutModal.classList.remove("show");
+    }
+  });
+
+const guideImage = document.getElementById("guideImage");
+const imageModal = document.getElementById("imageModal");
+const zoomedImage = document.getElementById("zoomedImage");
+const closeImageModal = document.getElementById("closeImageModal");
+const zoomIn = document.getElementById("zoomIn");
+const zoomOut = document.getElementById("zoomOut");
+const zoomReset = document.getElementById("zoomReset");
+
+let imageScale = 1;
+
+function applyImageZoom() {
+  if (zoomedImage) {
+    zoomedImage.style.transform = `scale(${imageScale})`;
+  }
+}
+
+guideImage?.addEventListener("click", () => {
+  imageScale = 1;
+  zoomedImage.src = guideImage.src;
+  imageModal.classList.add("show");
+  applyImageZoom();
+});
+
+zoomIn?.addEventListener("click", () => {
+  imageScale = Math.min(imageScale + 0.25, 4);
+  applyImageZoom();
+});
+
+zoomOut?.addEventListener("click", () => {
+  imageScale = Math.max(imageScale - 0.25, 1);
+  applyImageZoom();
+});
+
+zoomReset?.addEventListener("click", () => {
+  imageScale = 1;
+  applyImageZoom();
+});
+
+closeImageModal?.addEventListener("click", () => {
+  imageModal?.classList.remove("show");
+});
+  
+  renderHistory();
+  
+  updateDisplay();
+  
+  
+});

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="theme-color"
+content="#1e1e1e">
+
+<title>Construction Calculator Pro</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+   
+
+</head>
+
+<body>
+
+<div id="app">
+
+<header class="topbar">
+
+
+  <div class="logo">
+    <img     src="icons/icon-192.png"     alt="Construction Calculator Pro"     class="logo-icon"> <span id="logoText">Construction Calculator Pro</span>
+  </div>
+
+<div class="top-actions">
+  <button id="themeBtn">🎨</button>
+  <button id="aboutBtn">ℹ️</button>
+  <button id="historyBtn">📜</button>
+</div>
+</header>
+  
+
+<section class="screen-section">
+
+<div id="formulaDisplay"
+class="formula-display">
+0
+</div>
+
+<div id="mainDisplay" class="main-display">
+  <span id="displayBeforeCursor">0</span><span class="cursor"></span><span id="displayAfterCursor"></span>
+</div>
+
+<div id="subDisplay"
+class="sub-display">
+Prêt
+</div>
+
+</section>
+
+
+<section class="roof-row">
+  <button id="shiftBtn" class="key shift-btn">SHIFT</button>
+  <button class="key roof" data-action="pitch">Pitch</button>
+  <button class="key roof" data-action="rise">Rise</button>
+  <button class="key roof" data-action="run">Run</button>
+  <button class="key roof" data-action="diag">Diag</button>
+  <button class="key roof" data-action="hip">Hip/V</button>
+</section>
+  
+<section class="keypad">
+
+  <button class="key tool" data-action="stair">Stair</button>
+  <button class="key op" data-value="(">(</button>
+  <button class="key op" data-value=")">)</button>
+  <button class="key tool" data-action="backspace">⌫</button>
+  <button class="key danger" data-action="clear" data-shift="help" data-sub="Aide">C</button>
+
+  <button class="key unit" data-unit="m" data-shift="m2" data-sub="m²">m</button>
+  <button class="key unit" data-unit="cm" data-shift="cm2" data-sub="cm²">cm</button>
+  <button class="key unit" data-unit="mm" data-shift="m3" data-sub="m³">mm</button>
+  <button class="key nav" data-action="left">◄</button>
+  <button class="key nav" data-action="right">►</button>
+
+  <button class="key unit" data-unit="yds">Yds</button>
+  <button class="key unit" data-unit="ft" data-shift="feet2" data-sub="feet²">Feet</button>
+  <button class="key unit" data-unit="in" data-shift="feet3" data-sub="feet³">Inch</button>
+  <button class="key op" data-action="fraction">/</button>
+  <button class="key tool" data-action="conv">Conv</button>
+
+  <button class="key op" data-unit="cm3">cm³</button>
+  <button class="key num" data-value="7">7</button>
+  <button class="key num" data-value="8">8</button>
+  <button class="key num" data-value="9">9</button>
+  <button class="key op" data-value="÷">÷</button>
+
+  <button class="key op" data-action="sqrt" data-shift="cbrt" data-sub="³√x">√x</button>
+  <button class="key num" data-value="4">4</button>
+  <button class="key num" data-value="5">5</button>
+  <button class="key num" data-value="6">6</button>
+  <button class="key op" data-value="×">×</button>
+
+  <button class="key op" data-unit="inch2" data-shift="inch3" data-sub="inch³">inch²</button>
+  <button class="key num" data-value="1">1</button>
+  <button class="key num" data-value="2">2</button>
+  <button class="key num" data-value="3">3</button>
+  <button class="key op" data-value="-">-</button>
+
+  <button class="key tool" data-action="ans">Ans</button>
+  <button class="key num" data-value="0">0</button>
+  <button class="key num" data-value=".">.</button>
+  <button class="key equal" data-action="calculate">=</button>
+  <button class="key op" data-value="+">+</button>
+
+</section>
+
+</div>
+
+<!-- HISTORIQUE -->
+
+<aside id="historyPanel"
+class="panel">
+
+<div class="panel-header">
+
+<h3>Historique</h3>
+
+<button id="closeHistory">
+
+✕
+
+</button>
+
+</div>
+
+<div id="historyList">
+</div>
+
+<div class="panel-footer">
+
+<button id="exportHistory">
+
+Exporter
+
+</button>
+
+<button id="clearHistory">
+
+Effacer
+
+</button>
+
+</div>
+
+</aside>
+
+<!-- À PROPOS -->
+
+<!-- À PROPOS -->
+
+<div id="aboutModal" class="modal">
+
+  <div class="modal-content">
+
+    <h3>
+      <img     src="icons/icon-192.png"     alt="Construction Calculator Pro"     class="logo-icon"> Construction calculator Pro
+    </h3>
+<button id="installBtnAbout" class="install-btn" hidden>
+  📲 Installer sur votre téléphone
+</button>
+    <p>
+      Calculatrice professionnelle pour la construction,
+      la charpente, les toitures, les escaliers et les conversions
+      impériales / métriques.
+    </p>
+
+    <hr style="margin:15px 0;border-color:#444;">
+
+<div class="support-section">
+
+  <h3>❤️ Me payer un café ☕ </h3>
+
+  <p>
+    Si vous aimez l'application et vouloir me soutenir
+  </p>
+
+  <div class="support-box">
+
+    <strong>Virement Interac :</strong><br>
+    📱 +1 (514) 233-1802<br>
+    ✉️ milasoasederafanom@gmail.com
+
+    <br><br>
+
+    Si une réponse est demandée,<br>
+    utilisez le mot :
+    <strong>"calculatrice"</strong>
+
+    <br><br>
+
+    <strong>PayPal (anonyme) :</strong><br>
+
+    <a
+      href="https://www.paypal.com/paypalme/volamaika"
+      target="_blank"
+      rel="noopener">
+      paypal.me/volamaika
+    </a>
+
+  </div>
+
+  <p class="thank-you">
+    ❤️ Un gros merci pour votre soutien !
+  </p>
+
+</div>
+    <hr style="margin:15px 0;border-color:#444;">
+
+    <p>
+      <strong>Développé par :</strong><br>
+      Fanomezanjanahary Milasoa Sedera
+    </p>
+
+    <p>
+      <strong>Version :</strong><br>
+      1.0 Stable
+    </p>
+
+    <p>
+      <strong>Fonctionnalités :</strong><br>
+      ✔ Calculs impériaux et métriques<br>
+      ✔ Surfaces et volumes<br>
+      ✔ Conversions automatiques<br>
+      ✔ Roof Master<br>
+      ✔ Hip / Valley<br>
+      ✔ Stair Master<br>
+      ✔ Historique des calculs<br>
+      ✔ Fonctions SHIFT<br>
+      ✔ Gestion des dimensions
+    </p>
+
+    <p style="margin-top:15px;color:#bdbdbd;font-size:.85rem;">
+      © 2026 Construction calculator Pro<br>
+      Tous droits réservés.
+    </p>
+
+<hr style="margin:15px 0;border-color:#444;">
+<!-- CONDITIONS D'UTILISATION -->
+
+<details class="legal-collapse">
+
+  <summary>
+    ⚖️ Conditions d'utilisation, confidentialité et limitation de responsabilité
+  </summary>
+
+  <div class="legal-content">
+
+    <h3>Acceptation des conditions</h3>
+
+    <p>
+      En utilisant Construction calculator Pro, l'utilisateur reconnaît avoir lu,
+      compris et accepté les présentes conditions d'utilisation.
+    </p>
+
+    <h3>Limitation de responsabilité</h3>
+
+    <p>
+      Construction calculator Pro est un outil d'aide au calcul destiné aux domaines
+      de la construction, de la charpente, de la toiture, des escaliers,
+      des conversions de mesures, des surfaces et des volumes.
+    </p>
+
+    <p>
+      Malgré tous les efforts apportés à son développement, aucune garantie
+      n'est offerte quant à l'exactitude, l'exhaustivité ou l'adéquation des
+      résultats obtenus.
+    </p>
+
+    <p>
+      L'utilisateur demeure seul responsable de la vérification des calculs,
+      des dimensions, des matériaux, des quantités, des plans, des devis,
+      des normes applicables et de la conformité aux règlements en vigueur.
+    </p>
+
+    <p>
+      Les résultats fournis par l'application doivent être considérés comme
+      une aide à la décision et non comme un avis professionnel.
+    </p>
+
+    <p>
+      Le développeur ne pourra être tenu responsable de toute erreur,
+      omission, perte financière, dommage matériel, blessure,
+      retard de chantier, non-conformité ou conséquence directe
+      ou indirecte résultant de l'utilisation de l'application.
+    </p>
+
+    <h3>Absence de garantie</h3>
+
+    <p>
+      L'application est fournie gratuitement « telle quelle »,
+      sans aucune garantie expresse ou implicite.
+    </p>
+
+    <p>
+      Le développeur ne garantit pas que l'application répondra
+      à tous les besoins de l'utilisateur, qu'elle sera exempte
+      d'erreurs ou qu'elle conviendra à une utilisation particulière.
+    </p>
+
+    <h3>Confidentialité et protection des données</h3>
+
+    <p>
+      Le respect de la vie privée des utilisateurs est une priorité.
+    </p>
+
+    <ul>
+      <li>Aucune donnée personnelle n'est collectée.</li>
+      <li>Aucune information n'est transmise à des serveurs externes.</li>
+      <li>Aucune donnée n'est partagée avec des tiers.</li>
+      <li>Aucun système de suivi publicitaire n'est utilisé.</li>
+      <li>Aucun profilage des utilisateurs n'est effectué.</li>
+      <li>Tous les calculs sont exécutés localement sur l'appareil de l'utilisateur.</li>
+    </ul>
+
+    <p>
+      Aucune donnée personnelle n'est vendue, louée ou transmise à qui que ce soit.
+    </p>
+
+    <h3>Gratuité</h3>
+
+    <p>
+      Construction calculator Pro est offert gratuitement.
+    </p>
+
+    <p>
+      L'application ne contient aucun achat obligatoire,
+      aucun abonnement et aucune publicité intrusive.
+    </p>
+
+    <p>
+      Les contributions volontaires sont entièrement facultatives
+      et servent uniquement à soutenir le développement futur du projet.
+    </p>
+
+    <h3>Modifications futures</h3>
+
+    <p>
+      Le développeur se réserve le droit de corriger,
+      modifier, améliorer ou retirer certaines fonctionnalités
+      de l'application à tout moment et sans préavis.
+    </p>
+
+    <h3>Remerciements</h3>
+
+    <p>
+      Merci d'utiliser Construction calculator Pro.
+    </p>
+
+    <p>
+      Votre soutien, vos commentaires et vos suggestions
+      contribuent directement à l'amélioration du projet.
+    </p>
+
+    <p>
+      Bon chantier et travaillez toujours de façon sécuritaire.
+    </p>
+
+  </div>
+
+</details>
+    
+    <button id="closeAbout">
+      Fermer
+    </button>
+
+  </div>
+
+</div>
+<!-- AIDE / GUIDE D'UTILISATION -->
+
+<div id="helpModal" class="modal">
+  <div class="modal-content help-document">
+
+    <h2>Guide d’utilisation</h2>
+
+    <p class="help-intro">
+      <strong>Construction calculator Pro</strong> est une calculatrice professionnelle conçue pour les calculs de construction, charpente, toiture, escaliers, conversions impériales/métriques, surfaces et volumes.
+    </p>
+
+    <div class="help-section">
+      <h3>1. Calculs de base</h3>
+      <p>Utilisez les chiffres et les opérateurs comme une calculatrice normale.</p>
+      <div class="example-box">
+        45 × 2 = 90<br>
+        (10 + 5) × 2 = 30
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>2. Longueurs</h3>
+      <p>Les longueurs peuvent être entrées en pieds, pouces, mètres, centimètres, millimètres ou yards.</p>
+      <div class="example-box">
+        5 Feet + 6 Inch = 5'-6"<br>
+        1m + 2" = résultat impérial + équivalent cm
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>3. Fractions impériales</h3>
+      <p>Le bouton <strong>/</strong> permet d’entrer des fractions de pouces.</p>
+      <div class="example-box">
+        3 / 4 Inch = 3/4"<br>
+        5 Inch 1 / 2 = 5-1/2"
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>4. Surfaces</h3>
+      <p>La calculatrice détecte automatiquement les surfaces.</p>
+      <div class="example-box">
+        12 Feet × 8 Feet = 96 feet²<br>
+        1m² + 1feet² = surface combinée
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>5. Volumes</h3>
+      <p>Les volumes sont détectés lorsqu’on multiplie trois longueurs ou lorsqu’on utilise une unité cubique.</p>
+      <div class="example-box">
+        12 Feet × 8 Feet × 1 Feet = 96 feet³<br>
+        1feet² × 1 Feet = 1 feet³
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>6. Conversions</h3>
+      <p>Appuyez sur <strong>Conv</strong>, puis sur l’unité cible.</p>
+      <div class="example-box">
+        10 Feet → Conv → m<br>
+        1feet² → Conv → m²<br>
+        1feet³ → Conv → m³
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>7. Fonction SHIFT</h3>
+      <p>Le bouton <strong>SHIFT</strong> active les fonctions jaunes affichées au-dessus des boutons.</p>
+      <div class="example-box">
+        SHIFT + C = Aide<br>
+        SHIFT + m = m²<br>
+        SHIFT + cm = cm²<br>
+        SHIFT + mm = m³<br>
+        SHIFT + Feet = feet²<br>
+        SHIFT + Inch = feet³<br>
+        SHIFT + inch² = inch³<br>
+        SHIFT + √x = ³√x
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>8. Racines</h3>
+      <p>La racine carrée et la racine cubique respectent les dimensions.</p>
+      <div class="example-box">
+        √(64 feet²) = 8'<br>
+        √(64 feet³) = 16 feet²<br>
+        ³√(64 feet³) = 4 feet<br>
+        √(1cm³) = 1cm²
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>9. Ans</h3>
+      <p>Le bouton <strong>Ans</strong> réutilise le dernier résultat dans un nouveau calcul.</p>
+      <div class="example-box">
+        5 Feet + 5 Feet = 10'<br>
+        Ans × 2 = 20'
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>10. Curseur ◄ ►</h3>
+      <p>Les flèches permettent de déplacer le curseur pour corriger une formule sans tout effacer.</p>
+      <div class="example-box">
+        (2" + 1m) × 2<br>
+        Utilisez ◄ et ► pour modifier une valeur au milieu.
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>11. Parenthèses</h3>
+      <p>Les parenthèses permettent de regrouper les calculs.</p>
+      <div class="example-box">
+        (2" + 1m) × 2<br>
+        (12 Feet × 8 Feet) ÷ 2
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>12. Roof Master</h3>
+      <p>Entrez deux valeurs parmi <strong>Pitch</strong>, <strong>Rise</strong>, <strong>Run</strong> et <strong>Diag</strong>. L’application calcule automatiquement les valeurs manquantes.</p>
+
+      <div class="help-section">
+  <h3>Guide visuel Roof Master & Stair Master</h3>
+
+  <p>
+    Ce schéma résume les mesures principales utilisées pour les calculs de toiture
+    et d’escaliers.
+  </p>
+
+
+      </div>
+<div class="image-viewer">
+  <p style="text-align:center;color:#aaa;">
+    🔍 Touchez l'image pour l'agrandir
+  </p>
+
+  <img
+    src="assets/guide-roof-stair.png"
+    alt="Guide Roof Master et Stair Master"
+    class="help-image"
+    id="guideImage">
+</div>
+      <div class="example-box">
+        6 → Pitch<br>
+        12 Feet → Run<br>
+        Résultat : Rise, Run, Diag et Pitch
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>13. Hip / Valley</h3>
+      <p>Après avoir enregistré un <strong>Pitch</strong> et un <strong>Run</strong>, appuyez sur <strong>Hip/V</strong> pour calculer l’arêtier ou la noue.</p>
+      <div class="example-box">
+        Pitch + Run → Hip/V<br>
+        Résultat : longueur de l’arêtier/noue
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>14. Stair Master</h3>
+      <p>Entrez la hauteur totale sol-à-sol, puis appuyez sur <strong>Stair</strong>.</p>
+
+      
+
+      <div class="example-box">
+        8 Feet 2 Inch → Stair<br>
+        Résultat : nombre de contremarches, hauteur, giron, limon et recul total
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>15. Historique</h3>
+      <p>Le bouton 📜 ouvre l’historique des calculs. Les résultats importants sont sauvegardés automatiquement.</p>
+      <div class="example-box">
+        12 Feet × 8 Feet<br>
+        = 96 feet² [8.9187 m²]
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>16. Dimensions incompatibles</h3>
+      <p>L’application bloque les calculs impossibles entre dimensions différentes.</p>
+      <div class="example-box">
+        1 Feet + 1feet² = erreur<br>
+        1feet² + 1feet³ = erreur
+      </div>
+    </div>
+
+
+    
+    <button id="closeHelp">Fermer</button>
+
+  </div>
+</div>
+  <div id="imageModal" class="image-modal">
+  <div class="zoom-toolbar">
+    <button id="zoomOut">−</button>
+    <button id="zoomReset">100%</button>
+    <button id="zoomIn">+</button>
+    <button id="closeImageModal">✕</button>
+  </div>
+
+  <div class="zoom-container">
+    <img id="zoomedImage" class="zoomed-image" alt="Image agrandie">
+  </div>
+  </div>
+
+<!-- BIENVENUE / PREMIÈRE UTILISATION -->
+
+<div id="welcomeModal" class="modal">
+
+  <div class="modal-content welcome-content">
+
+    <h2>
+      <img     src="icons/icon-192.png"     alt="Construction Calculator Pro"     class="logo-icon"> Bienvenue
+    </h2>
+
+    <p>
+      <strong>Construction calculator Pro</strong> 
+    </p>
+<button id="installBtnWelcome" class="install-btn" hidden>
+  📲 Installer sur votre téléphone
+</button>
+    <div class="welcome-box">
+
+      <p>✅ 100 % gratuite</p>
+      <p>✅ Sans publicité</p>
+      <p>✅ Sans collecte de données</p>
+      <p>✅ Calculs effectués localement sur votre appareil</p>
+
+    </div>
+
+    <p>
+      En utilisant cette application, vous acceptez les conditions
+      d'utilisation, la limitation de responsabilité et la politique
+      de confidentialité disponibles dans la section
+      <strong>« À propos »</strong>.
+    </p>
+
+    <p class="coffee-note">
+      ☕ Me soutenir volontairement dans
+      <strong>« À propos »</strong>.
+    </p>
+
+    <p class="welcome-thanks">
+      Merci et bon chantier !
+    </p>
+
+    <div class="welcome-actions">
+
+      <button id="acceptTerms" class="accept-btn">
+        J'accepte
+      </button>
+
+      <button id="declineTerms" class="decline-btn">
+        Quitter
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+  
+<script src="app.js"></script>
+</body>
+
+</html>
