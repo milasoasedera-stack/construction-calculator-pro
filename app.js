@@ -314,16 +314,57 @@ function updateLogoByTheme() {
     updateDisplay();
   }
 
+  // Éléments effacés ou sautés d'un seul coup (unités, Ans, parenthèses)
+  const TOKENS = [
+    " ( ", " ) ",
+    "feet²", "feet³", "inch²", "inch³",
+    "cm²", "cm³", "m²", "m³", "yd²", "yd³",
+    "Ans", "mm", "cm", "yd"
+  ];
+
+  // Longueur de l'élément qui se termine juste avant la position pos
+  function tokenLengthBefore(text, pos) {
+    const left = text.slice(0, pos);
+
+    for (const token of TOKENS) {
+      if (left.endsWith(token)) {
+        let len = token.length;
+        // espace devant l'unité (ex. "120 feet²")
+        while (token.trim() === token && left[pos - len - 1] === " ") len++;
+        return len;
+      }
+    }
+
+    return pos > 0 ? 1 : 0;
+  }
+
+  // Longueur de l'élément qui commence juste après la position pos
+  function tokenLengthAfter(text, pos) {
+    let start = pos;
+    while (text[start] === " " && !text.startsWith(" ( ", start) && !text.startsWith(" ) ", start)) start++;
+
+    const right = text.slice(start);
+
+    for (const token of TOKENS) {
+      if (right.startsWith(token)) {
+        return start - pos + token.length;
+      }
+    }
+
+    return pos < text.length ? 1 : 0;
+  }
+
   function backspace() {
     let leftSide = currentInput.slice(0, cursorIndex);
     const rightSide = currentInput.slice(cursorIndex);
 
-    if (leftSide.endsWith(" ")) {
-      leftSide = leftSide.slice(0, -3);
-    } else if (leftSide.endsWith("Ans")) {
-      leftSide = leftSide.slice(0, -3);
+    if (/\u00A0\d+\/$/.test(leftSide)) {
+      // 4 1/  =>  4"1   (on annule la fraction, on revient à la saisie d'avant)
+      leftSide = leftSide
+        .replace(/'0\u00A0(\d+)\/$/, "'$1")
+        .replace(/\u00A0(\d+)\/$/, '"$1');
     } else {
-      leftSide = leftSide.slice(0, -1);
+      leftSide = leftSide.slice(0, leftSide.length - tokenLengthBefore(leftSide, leftSide.length));
     }
 
     currentInput = leftSide + rightSide;
@@ -340,13 +381,8 @@ function updateLogoByTheme() {
   }
 
   function moveCursorLeft() {
-    if (cursorIndex > 0) {
-      if (currentInput[cursorIndex - 1] === " ") {
-        cursorIndex = Math.max(0, cursorIndex - 2);
-      } else {
-        cursorIndex--;
-      }
-    }
+    cursorIndex -= tokenLengthBefore(currentInput, cursorIndex);
+    if (cursorIndex < 0) cursorIndex = 0;
 
     isCalculated = false;
     updateDisplay();
@@ -354,17 +390,22 @@ function updateLogoByTheme() {
   }
 
   function moveCursorRight() {
-    if (cursorIndex < currentInput.length) {
-      if (currentInput[cursorIndex] === " ") {
-        cursorIndex = Math.min(currentInput.length, cursorIndex + 2);
-      } else {
-        cursorIndex++;
-      }
-    }
+    cursorIndex += tokenLengthAfter(currentInput, cursorIndex);
+    if (cursorIndex > currentInput.length) cursorIndex = currentInput.length;
 
     isCalculated = false;
     updateDisplay();
     autoScrollScreen();
+  }
+
+  // 4 1/8 suivi d'un opérateur => 4 1/8" (on ferme le pouce automatiquement)
+  function closeOpenFraction() {
+    const leftSide = currentInput.slice(0, cursorIndex);
+
+    if (/\u00A0\d+\/\d+$/.test(leftSide)) {
+      currentInput = leftSide + '"' + currentInput.slice(cursorIndex);
+      cursorIndex++;
+    }
   }
 
   function insertUnit(unit) {
@@ -393,9 +434,9 @@ function updateLogoByTheme() {
     const rightPart = currentInput.slice(cursorIndex);
 
     if (/(\d+)"(\d+)$/.test(leftPart)) {
-      leftPart = leftPart.replace(/(\d+)"(\d+)$/, "$1\u2011$2/");
+      leftPart = leftPart.replace(/(\d+)"(\d+)$/, "$1\u00A0$2/");
     } else if (/'(\d+)$/.test(leftPart)) {
-      leftPart = leftPart.replace(/'(\d+)$/, '\'0"\u2011$1/');
+      leftPart = leftPart.replace(/'(\d+)$/, "'0\u00A0$1/");
     } else if (/(\d+)$/.test(leftPart)) {
       leftPart = leftPart.replace(/(\d+)$/, "$1/");
     } else {
@@ -507,6 +548,14 @@ if (isShiftActive && shiftFunc) {
     }
 
     
+
+    if (
+      ["+", "-", "×", "÷", ")"].includes(value) ||
+      action === "calculate" ||
+      action === "stair"
+    ) {
+      closeOpenFraction();
+    }
 
     if (action === "calculate") {
       if (isShiftActive) {
@@ -682,14 +731,14 @@ if (isShiftActive && shiftFunc) {
     const den = 16 / commonDivisor;
 
     if (wholeInches === 0 && (feet > 0 || forceFeet)) {
-      return `${sign}${feetStr}0-${num}/${den}"`;
+      return `${sign}${feetStr}0\u00A0${num}/${den}"`;
     }
 
     if (wholeInches === 0) {
       return `${sign}${num}/${den}"`;
     }
 
-    return `${sign}${feetStr}${wholeInches}-${num}/${den}"`.trim();
+    return `${sign}${feetStr}${wholeInches}\u00A0${num}/${den}"`;
   }
 
   function executeUnitConversion(targetUnit) {
@@ -866,7 +915,7 @@ if (isShiftActive && shiftFunc) {
     if (/feet³|feet3|inch³|inch3|m³|m3|cm³|cm3|yd³|yd3/i.test(token)) return 3;
     if (/feet²|feet2|inch²|inch2|m²|m2|cm²|cm2|yd²|yd2/i.test(token)) return 2;
     if (/Ans/i.test(token)) return lastResultDimensions;
-    if (/[m'"\u2011]|yd/i.test(token)) return 1;
+    if (/[m'"\u2011\u00A0]|yd/i.test(token)) return 1;
     return 0;
   }
 
@@ -1067,7 +1116,11 @@ function executeGlobalCalculation() {
     .replace(/(\d+(?:\.\d+)?)\s*yd/gi, "($1*36)");
 
   expr = expr
-    // Fractions saisies avec la touche "/" (séparateur \u2011) : le " final est facultatif
+    // Fractions : 4 1/8"  5'2 1/2"  5'0 3/8"  (le " final est facultatif)
+    .replace(/(\d+)'0\u00A0(\d+)\/(\d+)"?/g, "($1*12+$2/$3)")
+    .replace(/(\d+)'(\d+)\u00A0(\d+)\/(\d+)"?/g, "($1*12+$2+$3/$4)")
+    .replace(/(\d+)\u00A0(\d+)\/(\d+)"?/g, "($1+$2/$3)")
+    // Anciens formats (historique) : 4\u20111/8 et 4-1/8"
     .replace(/(\d+)'0"\u2011(\d+)\/(\d+)"?/g, "($1*12+$2/$3)")
     .replace(/(\d+)'(\d+)\u2011(\d+)\/(\d+)"?/g, "($1*12+$2+$3/$4)")
     .replace(/(\d+)\u2011(\d+)\/(\d+)"?/g, "($1+$2/$3)")
