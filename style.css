@@ -774,6 +774,10 @@ font-size:1rem;
 #closeHelp {
   position: sticky;
   bottom: 0;
+  z-index: 2;
+  /* bande de la couleur de la fenêtre autour du bouton :
+     le texte qui défile ne passe plus visible dessous */
+  box-shadow: 0 0 0 25px var(--modal-bg, #222);
   margin-top: 20px;
   width: 100%;
   padding: 12px;
@@ -916,8 +920,34 @@ body[data-theme="light"] .equal{
 
 body[data-theme="light"] .modal-content,
 body[data-theme="light"] .panel{
-  background:#c0c0c0;
-  color:#ffffff;
+  background:#ffffff;
+  color:#1e2a33;
+  --modal-bg:#ffffff;
+}
+
+body[data-theme="light"] .help-section,
+body[data-theme="light"] .support-box,
+body[data-theme="light"] .legal-collapse{
+  background:#f1f5f8;
+  color:#1e2a33;
+}
+
+body[data-theme="light"] .legal-content,
+body[data-theme="light"] .help-intro{
+  color:#33424d;
+}
+
+body[data-theme="light"] .support-box a{
+  color:#0b6aa8;
+}
+
+body[data-theme="light"] .coffee-note{
+  color:#8a5a00;
+  background:rgba(255,179,0,.14);
+}
+
+body[data-theme="light"] .modal-content hr{
+  border-top-color:#d5dde3;
 }
 
 /* NEO EMERALD */
@@ -987,6 +1017,7 @@ body[data-theme="emerald"] .shift-btn{
 
 body[data-theme="emerald"] .modal-content,
 body[data-theme="emerald"] .panel{
+  --modal-bg:rgb(17, 40, 36);
   background:rgba(17, 40, 36, 0.95);
   color:#f3fff9;
   backdrop-filter:blur(10px);
@@ -1062,6 +1093,7 @@ body[data-theme="nature"] .shift-btn{
 
 body[data-theme="nature"] .modal-content,
 body[data-theme="nature"] .panel{
+  --modal-bg:rgb(18, 70, 78);
   background:rgba(18, 70, 78, 0.95);
   color:#f5fffd;
   backdrop-filter:blur(10px);
@@ -1235,6 +1267,7 @@ body[data-theme="rose"] .danger{
 
 body[data-theme="rose"] .modal-content,
 body[data-theme="rose"] .panel{
+  --modal-bg:rgb(255, 248, 251);
   background:rgba(255,248,251,.96);
   color:#4a2334;
   border:1px solid rgba(231,84,128,.25);
@@ -1263,4 +1296,13 @@ body[data-theme="rose"] .example-box{
 
 body[data-theme="rose"] #logoText{
   color:#c2185b;
+}
+/* Textes du guide lisibles sur les thèmes clairs */
+body[data-theme="light"] .help-section p{
+  color:#33424d;
+}
+
+body[data-theme="rose"] .help-section p,
+body[data-theme="rose"] .help-intro{
+  color:#5c3245;
 }
