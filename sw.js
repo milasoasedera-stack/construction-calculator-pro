@@ -1,4 +1,4 @@
-const CACHE_NAME = "construction-Calculator-pro-v1.16_Stable";
+const CACHE_NAME = "construction-Calculator-pro-v1.18_Stable";
 
 const ASSETS = [
   "./",
@@ -6,7 +6,13 @@ const ASSETS = [
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./assets/guide-roof-stair.png",
+  "./assets/guide/01-ecran.webp",
+  "./assets/guide/03-pieds-pouces.webp",
+  "./assets/guide/04-fractions.webp",
+  "./assets/guide/06-volume.webp",
+  "./assets/guide/08-conversion.webp",
+  "./assets/guide/12-toiture.webp",
+  "./assets/guide/14-escalier.webp",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
