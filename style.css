@@ -1306,3 +1306,207 @@ body[data-theme="rose"] .help-section p,
 body[data-theme="rose"] .help-intro{
   color:#5c3245;
 }
+
+/* ==========================
+   GUIDE D'UTILISATION
+========================== */
+
+.help-toc{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:4px 0 16px;
+}
+
+.help-toc button{
+  margin:0;
+  padding:6px 10px;
+  border:1px solid rgba(255,179,0,.45);
+  border-radius:999px;
+  background:rgba(255,179,0,.12);
+  color:inherit;
+  font-size:.8rem;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.help-section{
+  scroll-margin-top:10px;
+}
+
+.help-section > p + p,
+.help-section > p + .example-box,
+.help-section > .help-steps + .help-image,
+.help-section > .help-steps + p{
+  margin-top:8px;
+}
+
+.help-document kbd{
+  display:inline-block;
+  min-width:1.6em;
+  padding:1px 6px;
+  margin:1px 1px;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,.25);
+  border-bottom-width:3px;
+  background:#3a4652;
+  color:#fff;
+  font-family:inherit;
+  font-size:.8rem;
+  font-weight:700;
+  line-height:1.5;
+  text-align:center;
+  white-space:nowrap;
+}
+
+.help-document code{
+  padding:0 4px;
+  border-radius:4px;
+  background:rgba(127,127,127,.2);
+  font-size:.85rem;
+}
+
+.step-dot{
+  display:inline-block;
+  width:1.4em;
+  height:1.4em;
+  line-height:1.4em;
+  border-radius:50%;
+  background:#ff5722;
+  color:#fff;
+  font-size:.75rem;
+  font-weight:800;
+  text-align:center;
+}
+
+.help-image{
+  display:block;
+  width:100%;
+  max-width:230px;
+  margin:10px auto;
+  border-radius:12px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+  cursor:zoom-in;
+}
+
+.help-steps{
+  margin:8px 0 0;
+  padding-left:20px;
+  line-height:1.5;
+  font-size:.92rem;
+}
+
+.help-steps li{
+  margin-bottom:6px;
+}
+
+.help-tip{
+  margin-top:10px;
+  padding:8px 10px;
+  border-radius:8px;
+  background:rgba(255,179,0,.12);
+  font-size:.88rem;
+}
+
+.help-link{
+  color:#4fc3f7;
+  font-weight:700;
+  text-decoration:underline;
+  cursor:pointer;
+}
+
+.help-table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:8px;
+  font-size:.86rem;
+}
+
+.help-table td{
+  padding:6px 4px;
+  border-bottom:1px solid rgba(127,127,127,.25);
+  vertical-align:middle;
+}
+
+.help-table-2 td:first-child{
+  font-weight:700;
+  width:42%;
+}
+
+.help-diagram{
+  display:block;
+  width:100%;
+  max-width:340px;
+  margin:8px auto;
+}
+
+.help-diagram line,
+.help-diagram path{
+  fill:none;
+  stroke-width:3;
+  stroke-linecap:round;
+}
+
+.help-diagram .d-run{ stroke:#2e9e4f; }
+.help-diagram .d-rise{ stroke:#e53935; }
+.help-diagram .d-diag{ stroke:#1e88e5; stroke-dasharray:6 4; }
+.help-diagram .d-angle{ stroke:#ffb300; }
+.help-diagram .d-stair{ stroke:#b07a3c; stroke-width:4; }
+
+.help-diagram .d-label{
+  fill:currentColor;
+  font-size:11px;
+  font-weight:700;
+}
+
+.help-diagram .d-run-t{ fill:#2e9e4f; }
+.help-diagram .d-rise-t{ fill:#e53935; }
+.help-diagram .d-diag-t{ fill:#1e88e5; }
+
+/* Guide sur les thèmes clairs */
+body[data-theme="light"] .help-document kbd,
+body[data-theme="rose"] .help-document kbd{
+  background:#ffffff;
+  color:#1e2a33;
+  border-color:#b8c4ce;
+}
+
+body[data-theme="light"] .example-box{
+  background:#ffffff;
+  color:#0b5f73;
+  border-left-color:#06829b;
+}
+
+body[data-theme="light"] .help-section h3{
+  color:#b36b00;
+}
+
+body[data-theme="light"] .help-steps,
+body[data-theme="light"] .help-table{
+  color:#1e2a33;
+}
+
+body[data-theme="light"] .help-link{
+  color:#0b6aa8;
+}
+
+/* Résultats longs (toiture, escalier) : visibles en entier */
+.main-display.long-result{
+  font-size:1.2rem;
+  white-space:normal;
+  line-height:1.4;
+  overflow-x:visible;
+}
+
+/* Barre du haut : 4 boutons sans couper le titre sur téléphone */
+@media (max-width: 440px){
+  .top-actions{ gap:5px; }
+  .top-actions button{ width:36px; height:36px; font-size:1rem; }
+  .logo{ font-size:.8rem; }
+  .logo .logo-icon{ display:none; }
+}
+
+.help-table-shift td:first-child{
+  white-space:nowrap;
+  width:55%;
+}

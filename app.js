@@ -219,6 +219,12 @@ function updateLogoByTheme() {
       mainDisplay.textContent = currentInput;
     }
 
+    // Résultat long (toiture, escalier) : plus petit et sur plusieurs lignes
+    mainDisplay?.classList.toggle(
+      "long-result",
+      isCalculated && currentInput.length > 16
+    );
+
     if (ansDisplay) {
       if (lastResultDimensions === 1) {
         ansDisplay.textContent = decimalToImperial(lastResultValue);
@@ -254,6 +260,10 @@ function updateLogoByTheme() {
     document
       .querySelector('[data-action="conv"]')
       ?.classList.toggle("active", active);
+  }
+
+  function setFormula(text) {
+    if (formulaDisplay) formulaDisplay.textContent = text;
   }
 
   function isErrorText(text) {
@@ -748,6 +758,15 @@ if (isShiftActive && shiftFunc) {
 
     const canonicalTarget = normalizeUnitName(targetUnit);
 
+    const targetLabel = {
+      feet: "pieds", inch: "pouces", yds: "yd", m: "m", cm: "cm", mm: "mm",
+      feet2: "feet²", inch2: "inch²", m2: "m²", cm2: "cm²",
+      feet3: "feet³", inch3: "inch³", m3: "m³", cm3: "cm³",
+      fraction: "fraction"
+    }[canonicalTarget] || canonicalTarget;
+
+    setFormula(`${rawInput} → ${targetLabel}`);
+
     if (canonicalTarget === "fraction") {
       const totalInches = parseToInches(rawInput);
 
@@ -1157,6 +1176,8 @@ function executeGlobalCalculation() {
   }
 
   if (type === "sqrt") {
+  setFormula(`√(${oldDisplay})`);
+
   if (val < 0) {
     showError("Racine impossible");
     return;
@@ -1266,6 +1287,8 @@ let res;
 }
 
   if (type === "cbrt") {
+    setFormula(`³√(${oldDisplay})`);
+
     if (isVolume(currentInput)) {
       // Volume -> arête du cube (longueur)
       const res = Math.cbrt(val);
@@ -1327,6 +1350,9 @@ let res;
     document.getElementById("helpModal");
 
   helpModal?.classList.add("show");
+
+  const helpContent = helpModal?.querySelector(".modal-content");
+  if (helpContent) helpContent.scrollTop = 0;
     } else if (func === "pow2") {
       if (val !== null && !isNaN(val)) {
         const res = val * val;
@@ -1381,6 +1407,8 @@ let res;
 
     const originalFormulaReport =
       `Stair H.Totale: ${decimalToImperial(totalHeightInches)}`;
+
+    setFormula(`Stair · Hauteur ${decimalToImperial(totalHeightInches)}`);
 
     currentInput =
       `${risers}R à ${decimalToImperial(riserHt)} | G: ${decimalToImperial(treadW)}`;
@@ -1579,6 +1607,8 @@ if (best.notIdeal) {
       "✅ Conforme dimensions | ⚠️ confort à vérifier";
 }
 
+  setFormula(`Stair · Rise ${decimalToImperial(totalHeightInches)} · Run max ${decimalToImperial(maxRunInches)}`);
+
   currentInput =
     `${best.risers}R à ${decimalToImperial(best.riserHt)} | ` +
     `G: ${decimalToImperial(best.treadW)}`;
@@ -1588,7 +1618,7 @@ if (best.notIdeal) {
       `Run max: ${decimalToImperial(maxRunInches)} | ` +
       `Run utilisé: ${decimalToImperial(best.totalRun)} | ` +
       `Limon: ${decimalToImperial(limon)} | ` +
-      `2R+G: ${decimalToImperial(best.comfort)} | ${normText}`;
+      `2R+G: ${formatNumber(best.comfort, 2)}" | ${normText}`;
   }
 
   addHistoryItem(
@@ -1625,6 +1655,7 @@ if (best.notIdeal) {
           `Calcul Hip/V (Pitch: ${rafterData.pitch}, Run: ${decimalToImperial(rafterData.run)})`;
 
         currentInput = decimalToImperial(lengthHip);
+        setFormula(`Hip/V · Pitch ${formatNumber(rafterData.pitch, 2)} · Run ${decimalToImperial(rafterData.run)}`);
 
         if (subDisplay) {
           subDisplay.textContent =
@@ -1845,6 +1876,8 @@ if (best.notIdeal) {
       `Diag: ${(diag * 2.54).toFixed(1)} cm`;
   }
 
+  setFormula(mathContext.replace(/\|/g, " · "));
+
   addHistoryItem(
     `Trig (${mathContext})`,
     `${currentInput} [${subDisplay?.textContent || ""}]`
@@ -1935,6 +1968,21 @@ if (best.notIdeal) {
 const helpBtn = document.getElementById("helpBtn");
 const helpModal = document.getElementById("helpModal");
 const closeHelp = document.getElementById("closeHelp");
+
+helpBtn?.addEventListener("click", () => {
+  helpModal?.classList.add("show");
+  const content = helpModal?.querySelector(".modal-content");
+  if (content) content.scrollTop = 0;
+});
+
+// Sommaire du guide : défile jusqu'à la section
+helpModal?.querySelectorAll("[data-goto]").forEach((link) => {
+  link.addEventListener("click", () => {
+    document
+      .getElementById(link.dataset.goto)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+});
 closeHelp?.addEventListener("click", () => {
     helpModal.classList.remove("show");
 });
@@ -1971,7 +2019,6 @@ closeHelp?.addEventListener("click", () => {
     }
   });
 
-const guideImage = document.getElementById("guideImage");
 const imageModal = document.getElementById("imageModal");
 const zoomedImage = document.getElementById("zoomedImage");
 const closeImageModal = document.getElementById("closeImageModal");
@@ -1987,11 +2034,13 @@ function applyImageZoom() {
   }
 }
 
-guideImage?.addEventListener("click", () => {
-  imageScale = 1;
-  zoomedImage.src = guideImage.src;
-  imageModal.classList.add("show");
-  applyImageZoom();
+document.querySelectorAll(".help-image").forEach((image) => {
+  image.addEventListener("click", () => {
+    imageScale = 1;
+    zoomedImage.src = image.currentSrc || image.src;
+    imageModal.classList.add("show");
+    applyImageZoom();
+  });
 });
 
 zoomIn?.addEventListener("click", () => {
