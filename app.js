@@ -167,6 +167,11 @@ themeBtn?.addEventListener("click", () => {
   if (cursorIndex < 0) cursorIndex = 0;
 
   let isCalculated = false;
+
+  // Arrondi des fractions : 8, 16 (par défaut) ou 32
+  let fractionPrecision = [8, 16, 32].includes(load("cmp_fraction_precision", 16))
+    ? load("cmp_fraction_precision", 16)
+    : 16;
   let isShiftActive = false;
   let isConvActive = false;
 
@@ -219,7 +224,7 @@ function updateLogoByTheme() {
     save("cmp_last_result_dimensions", lastResultDimensions);
   }
 
-  function formatNumber(value, decimals = 4) {
+  function formatNumber(value, decimals = 2) {
     return parseFloat(Number(value).toFixed(decimals)).toString();
   }
 
@@ -264,6 +269,34 @@ function updateLogoByTheme() {
         });
       }
     }, 30);
+  }
+
+  function setFractionPrecision(den) {
+    fractionPrecision = den;
+    save("cmp_fraction_precision", den);
+
+    // Le résultat affiché suit la nouvelle précision
+    if (isCalculated && lastResultDimensions === 1 && parseToInches(currentInput) !== null) {
+      currentInput = decimalToImperial(lastResultValue);
+      cursorIndex = currentInput.length;
+    }
+
+    updatePrecisionKeys();
+    updateDisplay();
+
+    if (subDisplay) {
+      subDisplay.textContent = `Arrondi des fractions : 1/${den}"`;
+    }
+  }
+
+  // Met en évidence la précision active au-dessus de Pitch / Rise / Run
+  function updatePrecisionKeys() {
+    document.querySelectorAll('[data-shift^="prec"]').forEach((key) => {
+      key.classList.toggle(
+        "precision-active",
+        key.dataset.shift === `prec${fractionPrecision}`
+      );
+    });
   }
 
   function setShift(active) {
@@ -729,9 +762,10 @@ if (isShiftActive && shiftFunc) {
     let feet = Math.floor(totalInches / 12);
     let remainingInches = totalInches % 12;
     let wholeInches = Math.floor(remainingInches);
-    let sixteenths = Math.round((remainingInches - wholeInches) * 16);
+    const den16 = fractionPrecision;
+    let sixteenths = Math.round((remainingInches - wholeInches) * den16);
 
-    if (sixteenths === 16) {
+    if (sixteenths === den16) {
       wholeInches += 1;
       sixteenths = 0;
     }
@@ -752,10 +786,10 @@ if (isShiftActive && shiftFunc) {
     }
 
     const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-    const commonDivisor = gcd(sixteenths, 16);
+    const commonDivisor = gcd(sixteenths, den16);
 
     const num = sixteenths / commonDivisor;
-    const den = 16 / commonDivisor;
+    const den = den16 / commonDivisor;
 
     if (wholeInches === 0 && (feet > 0 || forceFeet)) {
       return `${sign}${feetStr}0\u00A0${num}/${den}"`;
@@ -793,7 +827,7 @@ if (isShiftActive && shiftFunc) {
         lastResultDimensions = 1;
 
         if (subDisplay) {
-          subDisplay.textContent = `${(totalInches * 2.54).toFixed(2)} cm`;
+          subDisplay.textContent = `${formatNumber(totalInches * 2.54)} cm`;
         }
       }
 
@@ -893,12 +927,12 @@ if (isShiftActive && shiftFunc) {
 
       switch (canonicalTarget) {
         case "m":
-          converted = (valInInches * 0.0254).toFixed(3) + "m";
+          converted = formatNumber(valInInches * 0.0254) + "m";
           metricEquivalent = converted;
           break;
 
         case "cm":
-          converted = (valInInches * 2.54).toFixed(2) + "cm";
+          converted = formatNumber(valInInches * 2.54) + "cm";
           metricEquivalent = converted;
           break;
 
@@ -909,17 +943,17 @@ if (isShiftActive && shiftFunc) {
 
         case "feet":
           converted = decimalToImperial(valInInches, true);
-          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          metricEquivalent = formatNumber(valInInches * 2.54) + " cm";
           break;
 
         case "inch":
           converted = formatNumber(valInInches) + '"';
-          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          metricEquivalent = formatNumber(valInInches * 2.54) + " cm";
           break;
 
         case "yds":
           converted = formatNumber(valInInches / 36) + " yd";
-          metricEquivalent = (valInInches * 2.54).toFixed(1) + " cm";
+          metricEquivalent = formatNumber(valInInches * 2.54) + " cm";
           break;
       }
     }
@@ -1097,7 +1131,7 @@ function executeGlobalCalculation() {
       lastResultDimensions = 2;
     } else {
       finalMainResult = decimalToImperial(resultInInches);
-      finalSubResult = (resultInInches * 2.54).toFixed(1) + " cm";
+      finalSubResult = formatNumber(resultInInches * 2.54) + " cm";
       lastResultDimensions = 1;
     }
 
@@ -1276,7 +1310,7 @@ let res;
     currentInput = decimalToImperial(res);
 
     if (subDisplay) {
-      subDisplay.textContent = (res * 2.54).toFixed(2) + " cm";
+      subDisplay.textContent = formatNumber(res * 2.54) + " cm";
     }
 
     lastResultValue = res;
@@ -1313,7 +1347,7 @@ let res;
       currentInput = decimalToImperial(res);
 
       if (subDisplay) {
-        subDisplay.textContent = (res * 2.54).toFixed(2) + " cm";
+        subDisplay.textContent = formatNumber(res * 2.54) + " cm";
       }
 
       lastResultValue = res;
@@ -1361,6 +1395,8 @@ let res;
       insertAtCursor("feet³");
     } else if (func === "inch3" || func === "po3") {
       insertAtCursor("inch³");
+    } else if (func === "prec8" || func === "prec16" || func === "prec32") {
+      setFractionPrecision(Number(func.slice(4)));
     } else if (func === "help") {
 
   const helpModal =
@@ -1675,7 +1711,7 @@ if (best.notIdeal) {
 
         if (subDisplay) {
           subDisplay.textContent =
-            `Arêtier/Noue | Métrique: ${(lengthHip * 2.54).toFixed(1)} cm`;
+            `Arêtier/Noue | Métrique: ${formatNumber(lengthHip * 2.54)} cm`;
         }
 
         addHistoryItem(
@@ -1883,13 +1919,13 @@ if (best.notIdeal) {
     `Rise: ${decimalToImperial(rise)} | ` +
     `Run: ${decimalToImperial(run)} | ` +
     `Diag: ${decimalToImperial(diag)} | ` +
-    `Pitch: ${pitch.toFixed(1)}`;
+    `Pitch: ${formatNumber(pitch)}`;
 
   if (subDisplay) {
     subDisplay.textContent =
-      `R: ${(rise * 2.54).toFixed(1)} cm | ` +
-      `Run: ${(run * 2.54).toFixed(1)} cm | ` +
-      `Diag: ${(diag * 2.54).toFixed(1)} cm`;
+      `R: ${formatNumber(rise * 2.54)} cm | ` +
+      `Run: ${formatNumber(run * 2.54)} cm | ` +
+      `Diag: ${formatNumber(diag * 2.54)} cm`;
   }
 
   setFormula(mathContext.replace(/\|/g, " · "));
@@ -1981,15 +2017,8 @@ if (best.notIdeal) {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
-const helpBtn = document.getElementById("helpBtn");
 const helpModal = document.getElementById("helpModal");
 const closeHelp = document.getElementById("closeHelp");
-
-helpBtn?.addEventListener("click", () => {
-  helpModal?.classList.add("show");
-  const content = helpModal?.querySelector(".modal-content");
-  if (content) content.scrollTop = 0;
-});
 
 // Sommaire du guide : défile jusqu'à la section
 helpModal?.querySelectorAll("[data-goto]").forEach((link) => {
@@ -1999,6 +2028,10 @@ helpModal?.querySelectorAll("[data-goto]").forEach((link) => {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 });
+helpModal?.addEventListener("click", (event) => {
+  if (event.target === helpModal) helpModal.classList.remove("show");
+});
+
 closeHelp?.addEventListener("click", () => {
     helpModal.classList.remove("show");
 });
@@ -2079,7 +2112,9 @@ closeImageModal?.addEventListener("click", () => {
 });
   
   renderHistory();
-  
+
+  updatePrecisionKeys();
+
   updateDisplay();
   
   

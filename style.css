@@ -1498,13 +1498,6 @@ body[data-theme="light"] .help-link{
   overflow-x:visible;
 }
 
-/* Barre du haut : 4 boutons sans couper le titre sur téléphone */
-@media (max-width: 440px){
-  .top-actions{ gap:5px; }
-  .top-actions button{ width:36px; height:36px; font-size:1rem; }
-  .logo{ font-size:.8rem; }
-  .logo .logo-icon{ display:none; }
-}
 
 .help-table-shift td:first-child{
   white-space:nowrap;
@@ -1607,4 +1600,20 @@ body[data-theme="light"] .help-link{
 
   .keypad .key{ height:auto; min-height:0; font-size:.9rem; }
   .key::before{ font-size:.65rem; top:0; }
+}
+
+/* Précision des fractions (SHIFT + Pitch / Rise / Run) :
+   inscription en haut à droite, même style que « Aide » sur C */
+.key.sub-right::before{
+  left:auto;
+  right:7px;
+  transform:none;
+  font-size:.72rem;
+  opacity:.75;
+}
+
+.key.sub-right.precision-active::before{
+  opacity:1;
+  text-decoration:underline;
+  text-underline-offset:2px;
 }

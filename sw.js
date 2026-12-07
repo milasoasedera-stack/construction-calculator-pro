@@ -1,4 +1,4 @@
-const CACHE_NAME = "construction-Calculator-pro-v1.18_Stable";
+const CACHE_NAME = "construction-Calculator-pro-v1.19_Stable";
 
 const ASSETS = [
   "./",
