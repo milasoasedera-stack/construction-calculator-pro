@@ -37,7 +37,6 @@ content="#1e1e1e">
 <div class="top-actions">
   <button id="themeBtn">🎨</button>
   <button id="aboutBtn" aria-label="À propos">ℹ️</button>
-  <button id="helpBtn" aria-label="Guide d’utilisation">❓</button>
   <button id="historyBtn">📜</button>
 </div>
 </header>
@@ -64,9 +63,9 @@ Prêt
 
 <section class="roof-row">
   <button id="shiftBtn" class="key shift-btn">SHIFT</button>
-  <button class="key roof" data-action="pitch">Pitch</button>
-  <button class="key roof" data-action="rise">Rise</button>
-  <button class="key roof" data-action="run">Run</button>
+  <button class="key roof sub-right" data-action="pitch" data-shift="prec8" data-sub="1/8">Pitch</button>
+  <button class="key roof sub-right" data-action="rise" data-shift="prec16" data-sub="1/16">Rise</button>
+  <button class="key roof sub-right" data-action="run" data-shift="prec32" data-sub="1/32">Run</button>
   <button class="key roof" data-action="diag">Diag</button>
   <button class="key roof" data-action="hip">Hip/V</button>
 </section>
@@ -401,6 +400,7 @@ Effacer
       <button data-goto="g-metrique">Métrique</button>
       <button data-goto="g-surfaces">Surfaces et volumes</button>
       <button data-goto="g-shift">SHIFT</button>
+      <button data-goto="g-precision">Précision</button>
       <button data-goto="g-conv">Conversions</button>
       <button data-goto="g-corriger">Corriger</button>
       <button data-goto="g-ans">Ans</button>
@@ -418,10 +418,10 @@ Effacer
       <img src="assets/guide/01-ecran.webp" alt="Les zones de la calculatrice" class="help-image" loading="lazy">
       <ol class="help-steps">
         <li><strong>Écran</strong> : en haut le calcul tapé, au centre la saisie ou le résultat (avec le curseur), en bas l’équivalent métrique ou une information.</li>
-        <li><strong>Toiture</strong> : Pitch, Rise, Run, Diag et Hip/V. <strong>SHIFT</strong> active les petites inscriptions au-dessus des touches.</li>
+        <li><strong>Toiture</strong> : Pitch, Rise, Run, Diag et Hip/V. <strong>SHIFT</strong> active les petites inscriptions des touches (1/8, 1/16, 1/32 = arrondi des fractions).</li>
         <li><strong>Unités</strong> (touches bleu pâle) : m, cm, mm, Yds, Feet, Inch.</li>
         <li><strong>Pavé</strong> : chiffres, opérateurs, <kbd>/</kbd> pour les fractions, <kbd>Conv</kbd>, <kbd>√x</kbd>, <kbd>Ans</kbd>.</li>
-        <li><strong>En haut</strong> : 🎨 thème, ℹ️ à propos, ❓ ce guide, 📜 historique.</li>
+        <li><strong>En haut</strong> : 🎨 thème, ℹ️ à propos, 📜 historique. Ce guide s’ouvre avec <kbd>SHIFT</kbd> <kbd>C</kbd> (inscription « Aide »).</li>
       </ol>
     </section>
 
@@ -441,7 +441,7 @@ Effacer
       <div class="example-box">
         5 <kbd>Feet</kbd> 6 <kbd>Inch</kbd> <kbd>+</kbd> 3 <kbd>Feet</kbd> 8 <kbd>Inch</kbd> <kbd>=</kbd> → 9'2" (279.4 cm)
       </div>
-      <p class="help-tip">💡 Les résultats sont arrondis au 1/16". Un nombre sans unité ajouté à une longueur compte en pouces : 5' + 6 = 5'6".</p>
+      <p class="help-tip">💡 Les fractions sont arrondies au 1/16" (réglable, voir <a class="help-link" data-goto="g-precision">Précision</a>). Les nombres décimaux ont 2 chiffres après la virgule. Un nombre sans unité ajouté à une longueur compte en pouces : 5' + 6 = 5'6".</p>
     </section>
 
     <section class="help-section" id="g-fractions">
@@ -460,8 +460,8 @@ Effacer
       <h3>5. Métrique et mélange d’unités</h3>
       <p>Vous pouvez mélanger m, cm, mm, pieds, pouces et yards dans un même calcul. Le résultat s’affiche en pieds-pouces, avec les cm en dessous.</p>
       <div class="example-box">
-        1 <kbd>m</kbd> <kbd>+</kbd> 2 <kbd>Inch</kbd> <kbd>=</kbd> → 3'5 3/8" (105.1 cm)<br>
-        250 <kbd>cm</kbd> <kbd>-</kbd> 120 <kbd>mm</kbd> <kbd>=</kbd> → 7'9 11/16" (238.0 cm)
+        1 <kbd>m</kbd> <kbd>+</kbd> 2 <kbd>Inch</kbd> <kbd>=</kbd> → 3'5 3/8" (105.08 cm)<br>
+        250 <kbd>cm</kbd> <kbd>-</kbd> 120 <kbd>mm</kbd> <kbd>=</kbd> → 7'9 11/16" (238 cm)
       </div>
       <p class="help-tip">💡 Pour un résultat en mètres, utilisez <a class="help-link" data-goto="g-conv">Conv</a>.</p>
     </section>
@@ -471,8 +471,8 @@ Effacer
       <p>Deux longueurs multipliées donnent une surface, trois un volume. Le résultat est en feet² ou feet³, avec m² ou m³ en dessous.</p>
       <img src="assets/guide/06-volume.webp" alt="Volume d'une dalle 12 pieds par 8 pieds par 4 pouces" class="help-image" loading="lazy">
       <div class="example-box">
-        12 <kbd>Feet</kbd> <kbd>×</kbd> 8 <kbd>Feet</kbd> <kbd>=</kbd> → 96 feet² (8.9187 m²)<br>
-        12 <kbd>Feet</kbd> <kbd>×</kbd> 8 <kbd>Feet</kbd> <kbd>×</kbd> 4 <kbd>Inch</kbd> <kbd>=</kbd> → 32 feet³ (0.9061 m³)<br>
+        12 <kbd>Feet</kbd> <kbd>×</kbd> 8 <kbd>Feet</kbd> <kbd>=</kbd> → 96 feet² (8.92 m²)<br>
+        12 <kbd>Feet</kbd> <kbd>×</kbd> 8 <kbd>Feet</kbd> <kbd>×</kbd> 4 <kbd>Inch</kbd> <kbd>=</kbd> → 32 feet³ (0.91 m³)<br>
         96 <kbd>SHIFT</kbd> <kbd>Feet</kbd> <kbd>÷</kbd> 8 <kbd>Feet</kbd> <kbd>=</kbd> → 12'0"
       </div>
       <p class="help-tip">💡 Exemple : une dalle de 12' × 8' sur 4" d’épaisseur = 32 pi³ de béton.</p>
@@ -490,25 +490,40 @@ Effacer
         <tr><td><kbd>SHIFT</kbd> <kbd>inch²</kbd></td><td>→ inch³</td></tr>
         <tr><td><kbd>SHIFT</kbd> <kbd>√x</kbd></td><td>→ ³√x (racine cubique)</td></tr>
         <tr><td><kbd>SHIFT</kbd> <kbd>=</kbd></td><td>→ Ans</td></tr>
-        <tr><td><kbd>SHIFT</kbd> <kbd>C</kbd></td><td>→ ce guide</td></tr>
+        <tr><td><kbd>SHIFT</kbd> <kbd>C</kbd></td><td>→ ce guide (Aide)</td></tr>
+        <tr><td><kbd>SHIFT</kbd> <kbd>Pitch</kbd></td><td>→ fractions au 1/8"</td></tr>
+        <tr><td><kbd>SHIFT</kbd> <kbd>Rise</kbd></td><td>→ fractions au 1/16"</td></tr>
+        <tr><td><kbd>SHIFT</kbd> <kbd>Run</kbd></td><td>→ fractions au 1/32"</td></tr>
       </table>
     </section>
 
+    <section class="help-section" id="g-precision">
+      <h3>8. Précision des fractions</h3>
+      <p>Choisissez l’arrondi des résultats en pieds-pouces. Par défaut : <strong>1/16"</strong>. L’inscription en haut à droite de Pitch, Rise et Run montre la précision ; celle qui est active est soulignée.</p>
+      <div class="example-box">
+        <kbd>SHIFT</kbd> <kbd>Pitch</kbd> → au 1/8"<br>
+        <kbd>SHIFT</kbd> <kbd>Rise</kbd> → au 1/16" (par défaut)<br>
+        <kbd>SHIFT</kbd> <kbd>Run</kbd> → au 1/32"<br>
+        10 <kbd>Inch</kbd> <kbd>÷</kbd> 3 <kbd>=</kbd> → 3 5/16" · 3 3/8" · 3 11/32"
+      </div>
+      <p class="help-tip">💡 Le résultat affiché change tout de suite, et votre choix est gardé à la prochaine ouverture.</p>
+    </section>
+
     <section class="help-section" id="g-conv">
-      <h3>8. Conversions</h3>
+      <h3>9. Conversions</h3>
       <p>Tapez la valeur, appuyez sur <kbd>Conv</kbd> (il s’allume), puis sur l’unité voulue.</p>
       <img src="assets/guide/08-conversion.webp" alt="Conversion de 3 mètres en pieds" class="help-image" loading="lazy">
       <div class="example-box">
         3 <kbd>m</kbd> <kbd>Conv</kbd> <kbd>Feet</kbd> → 9'10 1/8"<br>
-        10 <kbd>Feet</kbd> <kbd>Conv</kbd> <kbd>m</kbd> → 3.048m<br>
-        96 <kbd>SHIFT</kbd> <kbd>Feet</kbd> <kbd>Conv</kbd> <kbd>SHIFT</kbd> <kbd>m</kbd> → 8.9187 m²<br>
+        10 <kbd>Feet</kbd> <kbd>Conv</kbd> <kbd>m</kbd> → 3.05m<br>
+        96 <kbd>SHIFT</kbd> <kbd>Feet</kbd> <kbd>Conv</kbd> <kbd>SHIFT</kbd> <kbd>m</kbd> → 8.92 m²<br>
         6.375 <kbd>Conv</kbd> <kbd>/</kbd> → 6 3/8" (décimal en fraction)
       </div>
       <p class="help-tip">💡 Appuyez de nouveau sur <kbd>Conv</kbd> pour annuler.</p>
     </section>
 
     <section class="help-section" id="g-corriger">
-      <h3>9. Corriger une saisie</h3>
+      <h3>10. Corriger une saisie</h3>
       <ul class="help-steps">
         <li><kbd>⌫</kbd> efface le dernier caractère, ou l’unité entière : <code>4inch²</code> → <code>4</code>.</li>
         <li><kbd>◄</kbd> <kbd>►</kbd> déplacent le curseur. Il saute par-dessus les unités : <code>4|inch²</code>.</li>
@@ -519,7 +534,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-ans">
-      <h3>10. Continuer un calcul et Ans</h3>
+      <h3>11. Continuer un calcul et Ans</h3>
       <p>Après un résultat, tapez directement un opérateur pour continuer. <kbd>Ans</kbd> insère le dernier résultat n’importe où.</p>
       <div class="example-box">
         5 <kbd>Feet</kbd> <kbd>+</kbd> 5 <kbd>Feet</kbd> <kbd>=</kbd> → 10'0"<br>
@@ -530,7 +545,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-racines">
-      <h3>11. Racines</h3>
+      <h3>12. Racines</h3>
       <p>Tapez la valeur, puis <kbd>√x</kbd> (ou <kbd>SHIFT</kbd> <kbd>√x</kbd> pour ³√x). Les unités suivent.</p>
       <div class="example-box">
         144 <kbd>√x</kbd> → 12<br>
@@ -540,7 +555,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-toiture">
-      <h3>12. Toiture : Pitch, Rise, Run, Diag</h3>
+      <h3>13. Toiture : Pitch, Rise, Run, Diag</h3>
       <svg class="help-diagram" viewBox="0 0 320 150" role="img" aria-label="Schéma Rise, Run, Diag et Pitch">
         <line x1="30" y1="120" x2="280" y2="120" class="d-run"/>
         <line x1="280" y1="120" x2="280" y2="25" class="d-rise"/>
@@ -565,7 +580,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-hip">
-      <h3>13. Arêtier / noue (Hip/V)</h3>
+      <h3>14. Arêtier / noue (Hip/V)</h3>
       <p>Après un calcul de toiture (Pitch et Run connus), appuyez sur <kbd>Hip/V</kbd> : longueur de l’arêtier ou de la noue, pour deux versants de même pente.</p>
       <div class="example-box">
         6 <kbd>Pitch</kbd> 12 <kbd>Feet</kbd> <kbd>Run</kbd> <kbd>Hip/V</kbd> → 18'0"
@@ -573,7 +588,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-escalier">
-      <h3>14. Escalier (Stair)</h3>
+      <h3>15. Escalier (Stair)</h3>
       <svg class="help-diagram" viewBox="0 0 320 160" role="img" aria-label="Schéma d'escalier">
         <path d="M40 125 H80 V105 H120 V85 H160 V65 H200 V45 H240 V25 H280" class="d-stair"/>
         <line x1="25" y1="125" x2="25" y2="25" class="d-rise"/>
@@ -605,12 +620,12 @@ Effacer
     </section>
 
     <section class="help-section" id="g-historique">
-      <h3>15. Historique</h3>
+      <h3>16. Historique</h3>
       <p>📜 ouvre les 100 derniers calculs, avec la date. <strong>Exporter</strong> télécharge un fichier texte ; <strong>Effacer</strong> vide la liste. L’historique reste sur votre téléphone.</p>
     </section>
 
     <section class="help-section" id="g-reglages">
-      <h3>16. Thèmes et installation</h3>
+      <h3>17. Thèmes et installation</h3>
       <ul class="help-steps">
         <li>🎨 passe au thème suivant (6 thèmes). Votre choix est gardé.</li>
         <li>Pour installer l’app : bouton <strong>📲 Installer</strong> dans ℹ️ quand il apparaît, ou menu du navigateur → <strong>Ajouter à l’écran d’accueil</strong>.</li>
@@ -619,7 +634,7 @@ Effacer
     </section>
 
     <section class="help-section" id="g-erreurs">
-      <h3>17. Messages</h3>
+      <h3>18. Messages</h3>
       <table class="help-table help-table-2">
         <tr><td>Dimensions incompatibles</td><td>Addition de mesures différentes, ex. 3' + 2 feet².</td></tr>
         <tr><td>Syntaxe invalide</td><td>Calcul incomplet, ex. 3 + × . Corrigez avec ◄ ►.</td></tr>
