@@ -256,7 +256,15 @@ function updateLogoByTheme() {
       ?.classList.toggle("active", active);
   }
 
+  function isErrorText(text) {
+    return text === "Erreur" || text === "Syntaxe invalide";
+  }
+
   function showError(message) {
+    if (!isErrorText(currentInput)) {
+      backupInputOnCrash = currentInput;
+    }
+
     currentInput = "Erreur";
     if (subDisplay) subDisplay.textContent = message;
     isCalculated = true;
@@ -385,9 +393,9 @@ function updateLogoByTheme() {
     const rightPart = currentInput.slice(cursorIndex);
 
     if (/(\d+)"(\d+)$/.test(leftPart)) {
-      leftPart = leftPart.replace(/(\d+)"(\d+)$/, "$1-$2/");
+      leftPart = leftPart.replace(/(\d+)"(\d+)$/, "$1\u2011$2/");
     } else if (/'(\d+)$/.test(leftPart)) {
-      leftPart = leftPart.replace(/'(\d+)$/, '\'0"-$1/');
+      leftPart = leftPart.replace(/'(\d+)$/, '\'0"\u2011$1/');
     } else if (/(\d+)$/.test(leftPart)) {
       leftPart = leftPart.replace(/(\d+)$/, "$1/");
     } else {
@@ -419,8 +427,8 @@ function updateLogoByTheme() {
     const shiftFunc = button.dataset.shift ?? null;
 
     if (
-      (currentInput === "Erreur" || currentInput === "Syntaxe invalide") &&
-      (action === "left" || action === "right")
+      isErrorText(currentInput) &&
+      (action === "left" || action === "right" || action === "backspace")
     ) {
       currentInput = backupInputOnCrash || "0";
       cursorIndex = currentInput.length;
@@ -446,7 +454,20 @@ if (isShiftActive && shiftFunc) {
 
     if (
       isCalculated &&
-      (value || unit || action === "sqrt" || action === "fraction" || action === "ans") &&
+      ["+", "-", "×", "÷"].includes(value) &&
+      parseToInches(currentInput) !== null
+    ) {
+      // Continuer le calcul à partir du résultat : 9'2" puis + 1' => Ans + 1'
+      currentInput = "Ans";
+      cursorIndex = currentInput.length;
+      isCalculated = false;
+      insertAtCursor(value);
+      return;
+    }
+
+    if (
+      isCalculated &&
+      (value || unit || action === "fraction" || action === "ans") &&
       !isConvActive
     ) {
       currentInput = "0";
@@ -602,65 +623,19 @@ if (isShiftActive && shiftFunc) {
   }
 
   function parseToInches(inputStr) {
-    let clean = String(inputStr).trim();
+    const text = String(inputStr).trim();
 
-    if (!clean) return 0;
+    if (!text) return 0;
 
-    if (clean.includes("Ans")) {
-      clean = clean.replace(
-        /Ans\s*(feet²|feet2|pi²|pi2|inch²|inch2|po²|po2|m²|cm²|feet³|feet3|pi³|pi3|inch³|inch3|po³|po3|m³|cm³)/gi,
-        "Ans"
-      );
+    const expr = convertExpressionUnits(text);
 
-      clean = clean.replace(/Ans/g, `(${lastResultValue})`);
-    }
-
-    clean = clean
-      .replace(/feet³|feet3|pi³|pi3/gi, " * 1728")
-      .replace(/inch³|inch3|po³|po3/gi, "")
-      .replace(/cm³|cm3/gi, " * 0.061023744")
-      .replace(/m³|m3/gi, " * 61023.744")
-
-      .replace(/feet²|feet2|pi²|pi2/gi, " * 144")
-      .replace(/inch²|inch2|po²|po2/gi, "")
-      .replace(/cm²|cm2/gi, " * 0.15500031")
-      .replace(/m²|m2/gi, " * 1550.0031")
-
-      .replace(/yd²|yd2/gi, " * 1296")
-      .replace(/yd³|yd3/gi, " * 46656");
-
-    clean = clean
-      .replace(/(\d+(?:\.\d+)?)\s*mm/gi, "($1 / 25.4)")
-      .replace(/(\d+(?:\.\d+)?)\s*cm(?!²|³)/gi, "($1 / 2.54)")
-      .replace(/(\d+(?:\.\d+)?)\s*m(?!m|²|³)/gi, "($1 * 39.3700787)")
-      .replace(/(\d+(?:\.\d+)?)\s*yd/gi, "($1 * 36)");
-
-    clean = clean
-      .replace(/(\d+)'0"-(\d+)\/(\d+)"/g, "($1*12 + $2/$3)")
-      .replace(/(\d+)'(\d+)-(\d+)\/(\d+)"/g, "($1*12 + $2 + $3/$4)")
-      .replace(/(\d+)-(\d+)\/(\d+)"/g, "($1 + $2/$3)")
-      .replace(/(\d+)\/(\d+)"/g, "($1/$2)")
-      .replace(/(\d+)'\s*(\d+)"/g, "($1*12 + $2)")
-      .replace(/(\d+)'/g, "($1*12)")
-      .replace(/(\d+)"/g, "$1");
-
-    if (!/[A-Za-z'"²³/()]/.test(inputStr)) {
-
-  const n = parseFloat(inputStr);
-
-  if (!isNaN(n)) {
-    return n;
-  }
-
-  return null;
-}
-
-    if (!/^[0-9+\-*/().\s]+$/.test(clean)) {
+    if (!/^[0-9+\-*/().\s]+$/.test(expr)) {
       return null;
     }
 
     try {
-      return Function(`"use strict"; return (${clean})`)();
+      const result = Function(`"use strict"; return (${expr})`)();
+      return typeof result === "number" && isFinite(result) ? result : null;
     } catch {
       return null;
     }
@@ -729,6 +704,8 @@ if (isShiftActive && shiftFunc) {
 
       if (totalInches !== null && !isNaN(totalInches)) {
         currentInput = decimalToImperial(totalInches);
+        lastResultValue = totalInches;
+        lastResultDimensions = 1;
 
         if (subDisplay) {
           subDisplay.textContent = `${(totalInches * 2.54).toFixed(2)} cm`;
@@ -758,6 +735,9 @@ if (isShiftActive && shiftFunc) {
         showError("Erreur conversion volume");
         return;
       }
+
+      lastResultValue = valueInIn3;
+      lastResultDimensions = 3;
 
       switch (canonicalTarget) {
         case "feet3":
@@ -791,6 +771,9 @@ if (isShiftActive && shiftFunc) {
         return;
       }
 
+      lastResultValue = valueInIn2;
+      lastResultDimensions = 2;
+
       switch (canonicalTarget) {
         case "feet2":
           converted = formatNumber(valueInIn2 / 144) + " feet²";
@@ -819,6 +802,9 @@ if (isShiftActive && shiftFunc) {
         showError("Erreur conversion longueur");
         return;
       }
+
+      lastResultValue = valInInches;
+      lastResultDimensions = 1;
 
       switch (canonicalTarget) {
         case "m":
@@ -876,106 +862,77 @@ if (isShiftActive && shiftFunc) {
    Bloc 4/6 — Moteur de calcul principal
 ========================================================= */
 
-  function detectDimensions(text) {
-  const expr = text
-    .replace(/pi²/gi, "feet²")
-    .replace(/pi³/gi, "feet³")
-    .replace(/po²/gi, "inch²")
-    .replace(/po³/gi, "inch³");
-
-  const tokens = expr.split(/([×÷+\-()])/).filter(t => t.trim() !== "");
-
-  let currentDimension = null;
-  let pendingOperator = "+";
-
   function getTokenDimension(token) {
     if (/feet³|feet3|inch³|inch3|m³|m3|cm³|cm3|yd³|yd3/i.test(token)) return 3;
     if (/feet²|feet2|inch²|inch2|m²|m2|cm²|cm2|yd²|yd2/i.test(token)) return 2;
-    if (/[m'"]|yd/i.test(token)) return 1;
     if (/Ans/i.test(token)) return lastResultDimensions;
+    if (/[m'"\u2011]|yd/i.test(token)) return 1;
     return 0;
   }
 
-  function combineDimensions(left, operator, right) {
-    if (operator === "×") return left + right;
-    if (operator === "÷") return Math.max(0, left - right);
+  // Retourne 0 (nombre), 1 (longueur), 2 (surface) ou 3 (volume).
+  // Lance une erreur si on additionne/soustrait des dimensions différentes.
+  function computeDimensions(text) {
+    const tokens = text
+      .split(/([×÷+\-()])/)
+      .map((t) => t.trim())
+      .filter((t) => t !== "");
 
-    if (operator === "+" || operator === "-") {
-      if (left === 0) return right;
-      if (right === 0) return left;
-      return Math.max(left, right);
+    let i = 0;
+
+    function expr() {
+      let dim = term();
+
+      while (tokens[i] === "+" || tokens[i] === "-") {
+        i++;
+        const right = term();
+
+        if (dim !== 0 && right !== 0 && dim !== right) {
+          throw new Error("dimensions");
+        }
+
+        dim = dim || right;
+      }
+
+      return dim;
     }
 
-    return right;
+    function term() {
+      let dim = factor();
+
+      while (tokens[i] === "×" || tokens[i] === "÷") {
+        const op = tokens[i++];
+        const right = factor();
+        dim = op === "×" ? dim + right : Math.max(0, dim - right);
+      }
+
+      return dim;
+    }
+
+    function factor() {
+      const token = tokens[i];
+
+      if (token === undefined) return 0;
+
+      if (token === "-" || token === "+") {
+        i++;
+        return factor();
+      }
+
+      if (token === "(") {
+        i++;
+        const dim = expr();
+        if (tokens[i] === ")") i++;
+        return dim;
+      }
+
+      i++;
+      return token === ")" ? 0 : getTokenDimension(token);
+    }
+
+    return Math.min(expr(), 3);
   }
 
-  for (const token of tokens) {
-    const clean = token.trim();
-
-    if (["×", "÷", "+", "-"].includes(clean)) {
-      pendingOperator = clean;
-      continue;
-    }
-
-    if (clean === "(" || clean === ")") {
-      continue;
-    }
-
-    const dim = getTokenDimension(clean);
-
-    if (currentDimension === null) {
-      currentDimension = dim;
-    } else {
-      currentDimension = combineDimensions(
-        currentDimension,
-        pendingOperator,
-        dim
-      );
-    }
-  }
-
-  if (currentDimension === null) return 0;
-
-  if (currentDimension > 3) return 3;
-
-  return currentDimension;
-  }
-
-function validateDimensions(expression) {
-
-  const tokens = expression
-    .split(/([+\-])/)
-    .filter(t => t.trim() !== "");
-
-  let previousDim = null;
-
-  for (const token of tokens) {
-
-    const clean = token.trim();
-
-    if (clean === "+" || clean === "-") {
-      continue;
-    }
-
-    const dim = detectDimensions(clean);
-
-    if (previousDim === null) {
-      previousDim = dim;
-      continue;
-    }
-
-    if (
-      previousDim !== 0 &&
-      dim !== 0 &&
-      previousDim !== dim
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-  
 function executeGlobalCalculation() {
   try {
     if (!currentInput || currentInput === "0") return;
@@ -992,8 +949,15 @@ function executeGlobalCalculation() {
       formulaDisplay.textContent = originalInput;
     }
 
-    const totalDimensions = detectDimensions(originalInput);
-    if (!validateDimensions(originalInput)) {
+    let totalDimensions;
+
+    try {
+      totalDimensions = computeDimensions(originalInput);
+    } catch {
+      totalDimensions = null;
+    }
+
+    if (totalDimensions === null) {
 
   currentInput = "Erreur";
 
@@ -1072,10 +1036,17 @@ function executeGlobalCalculation() {
   }
 }
   function convertExpressionUnits(expression) {
+  const ansValue = `(${Number(lastResultValue).toFixed(10)})`;
+  const NUM = "(\\d+(?:\\.\\d+)?)";
+
   let expr = expression
     .replace(/×/g, "*")
     .replace(/÷/g, "/")
-    .replace(/Ans/g, String(lastResultValue))
+    .replace(
+      /Ans\s*(feet²|feet2|pi²|pi2|inch²|inch2|po²|po2|m²|cm²|feet³|feet3|pi³|pi3|inch³|inch3|po³|po3|m³|cm³)/gi,
+      "Ans"
+    )
+    .replace(/Ans/g, ansValue)
 
     .replace(/feet³|feet3|pi³|pi3/gi, "*1728")
     .replace(/inch³|inch3|po³|po3/gi, "")
@@ -1096,17 +1067,22 @@ function executeGlobalCalculation() {
     .replace(/(\d+(?:\.\d+)?)\s*yd/gi, "($1*36)");
 
   expr = expr
+    // Fractions saisies avec la touche "/" (séparateur \u2011) : le " final est facultatif
+    .replace(/(\d+)'0"\u2011(\d+)\/(\d+)"?/g, "($1*12+$2/$3)")
+    .replace(/(\d+)'(\d+)\u2011(\d+)\/(\d+)"?/g, "($1*12+$2+$3/$4)")
+    .replace(/(\d+)\u2011(\d+)\/(\d+)"?/g, "($1+$2/$3)")
+    // Fractions affichées dans les résultats (ex. 9'2-1/2")
     .replace(/(\d+)'0"-(\d+)\/(\d+)"/g, "($1*12+$2/$3)")
     .replace(/(\d+)'(\d+)-(\d+)\/(\d+)"/g, "($1*12+$2+$3/$4)")
     .replace(/(\d+)-(\d+)\/(\d+)"/g, "($1+$2/$3)")
     .replace(/(\d+)\/(\d+)"/g, "($1/$2)")
-    .replace(/(\d+)'\s*(\d+)"/g, "($1*12+$2)")
-    .replace(/(\d+)'/g, "($1*12)")
-    .replace(/(\d+)"/g, "$1");
+    .replace(new RegExp(NUM + "'\\s*" + NUM + '"', "g"), "($1*12+$2)")
+    .replace(new RegExp(NUM + "'", "g"), "($1*12)")
+    .replace(new RegExp(NUM + '"', "g"), "$1");
 
   return expr;
   }
-  
+
   function finishCalculation() {
     isCalculated = true;
     cursorIndex = currentInput.length;
@@ -1153,14 +1129,14 @@ let res;
   ) {
     const areaInInches2 = Math.pow(val, 2 / 3);
 
-    if (original.includes("m³") || original.includes("m3")) {
+    if (!original.includes("cm3") && original.includes("m3")) {
       currentInput = formatNumber(areaInInches2 / 1550.0031) + " m²";
       if (subDisplay) {
         subDisplay.textContent =
           formatNumber(areaInInches2 / 144) + " feet²";
       }
     } else if (original.includes("cm3")) {
-  const cm3Value = parseFloat(currentInput.replace(/[^\d.]/g, ""));
+  const cm3Value = val * 16.387064;
   const cm2Result = Math.pow(cm3Value, 2 / 3);
 
   currentInput = formatNumber(cm2Result) + " cm²";
@@ -1237,34 +1213,30 @@ let res;
 }
 
   if (type === "cbrt") {
-    const original = currentInput.toLowerCase();
-    let res;
+    if (isVolume(currentInput)) {
+      // Volume -> arête du cube (longueur)
+      const res = Math.cbrt(val);
 
-    if (original.includes("feet³") || original.includes("feet3")) {
-      res = Math.cbrt(val / 1728);
-      currentInput = formatNumber(res) + " feet";
-
-      if (subDisplay) {
-        subDisplay.textContent = (res * 30.48).toFixed(2) + " cm";
-      }
-
-      lastResultValue = res * 12;
-    } else if (original.includes("inch³") || original.includes("inch3")) {
-      res = Math.cbrt(val);
-      currentInput = formatNumber(res) + '"';
+      currentInput = decimalToImperial(res);
 
       if (subDisplay) {
         subDisplay.textContent = (res * 2.54).toFixed(2) + " cm";
       }
 
       lastResultValue = res;
+      lastResultDimensions = 1;
     } else {
-      res = Math.cbrt(val);
-      currentInput = formatNumber(res);
-      lastResultValue = res;
-    }
+      const res = Math.cbrt(val);
 
-    lastResultDimensions = 1;
+      currentInput = hasUnits ? decimalToImperial(res) : formatNumber(res);
+
+      if (subDisplay) {
+        subDisplay.textContent = `³√(${oldDisplay})`;
+      }
+
+      lastResultValue = res;
+      lastResultDimensions = hasUnits ? 1 : 0;
+    }
 
     finishCalculation();
     return;
@@ -1273,6 +1245,14 @@ let res;
 
   function executeMathShift(func) {
     const val = parseToInches(currentInput);
+
+    const insertsUnit = ["m2", "cm2", "m3", "feet2", "pi2", "feet3", "pi3", "inch3", "po3"].includes(func);
+
+    if (insertsUnit && isCalculated) {
+      currentInput = "0";
+      cursorIndex = 1;
+      isCalculated = false;
+    }
 
     if (func === "cbrt") {
       executeDirectMath("cbrt");
@@ -1620,9 +1600,29 @@ if (best.notIdeal) {
       return;
     }
 
+    const triangleSolved = Object.values(rafterData).every((v) => v !== null);
+
+    if (triangleSolved) {
+      // Un triangle est déjà résolu : on recommence avec la nouvelle valeur
+      // (on garde la pente si on entre une nouvelle longueur)
+      rafterData = {
+        pitch: type === "pitch" ? null : rafterData.pitch,
+        rise: null,
+        run: null,
+        diagonal: null
+      };
+    }
+
+    if (type !== "pitch" && (val === null || isNaN(val) || val <= 0)) {
+      if (subDisplay) {
+        subDisplay.textContent = `Entrez une longueur avant ${type.toUpperCase()}`;
+      }
+      return;
+    }
+
     if (type === "pitch") {
       rafterData.pitch =
-        val <= 0 || isNaN(val) ? 4 : val;
+        val === null || isNaN(val) || val <= 0 ? 4 : val;
 
       if (subDisplay) {
         subDisplay.textContent =
