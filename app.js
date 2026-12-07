@@ -72,6 +72,23 @@ installButtons.forEach((btn) => {
    Bloc 1/6 — Base, variables, affichage, sauvegarde
 ========================================================= */
 
+/* Plein écran au démarrage sur téléphone (dans le navigateur).
+   Les navigateurs exigent un geste : on le demande au premier toucher. */
+(function enableFullscreenOnFirstTouch() {
+  const isPhone = window.matchMedia("(pointer: coarse)").matches;
+  const root = document.documentElement;
+
+  if (!isPhone || isStandalone || !root.requestFullscreen) return;
+
+  const goFullscreen = () => {
+    if (!document.fullscreenElement) {
+      root.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    }
+  };
+
+  window.addEventListener("pointerup", goFullscreen, { once: true });
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
   const welcomeModal =
   document.getElementById("welcomeModal");
@@ -1607,7 +1624,7 @@ if (best.notIdeal) {
       "✅ Conforme dimensions | ⚠️ confort à vérifier";
 }
 
-  setFormula(`Stair · Rise ${decimalToImperial(totalHeightInches)} · Run max ${decimalToImperial(maxRunInches)}`);
+  setFormula(`Stair · Rise ${decimalToImperial(totalHeightInches)} · Run ${decimalToImperial(maxRunInches)}`);
 
   currentInput =
     `${best.risers}R à ${decimalToImperial(best.riserHt)} | ` +
@@ -1615,10 +1632,9 @@ if (best.notIdeal) {
 
   if (subDisplay) {
     subDisplay.textContent =
-      `Run max: ${decimalToImperial(maxRunInches)} | ` +
-      `Run utilisé: ${decimalToImperial(best.totalRun)} | ` +
-      `Limon: ${decimalToImperial(limon)} | ` +
-      `2R+G: ${formatNumber(best.comfort, 2)}" | ${normText}`;
+      `Rise: ${decimalToImperial(totalHeightInches)} | ` +
+      `Run: ${decimalToImperial(best.totalRun)} | ` +
+      `Limon: ${decimalToImperial(limon)} | ${normText}`;
   }
 
   addHistoryItem(
