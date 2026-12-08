@@ -54,6 +54,10 @@ android {
         resources.excludes += setOf("META-INF/*.version", "META-INF/*.kotlin_module", "kotlin/**", "DebugProbesKt.bin")
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -68,4 +72,8 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
+
+    // Screen captures of the real views on the JVM (tests only, not in the APK)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

@@ -26,7 +26,7 @@ class HelpContent(private val ov: Overlays) {
         "g-shift" to "SHIFT", "g-precision" to "Précision", "g-conv" to "Conversions",
         "g-corriger" to "Corriger", "g-ans" to "Ans", "g-racines" to "Racines", "g-toiture" to "Toiture",
         "g-hip" to "Arêtier / noue", "g-escalier" to "Escalier", "g-historique" to "Historique",
-        "g-reglages" to "Thèmes et installation", "g-erreurs" to "Messages"
+        "g-reglages" to "Thèmes", "g-erreurs" to "Messages"
     )
 
     private fun goTo(id: String) {

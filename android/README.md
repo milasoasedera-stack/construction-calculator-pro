@@ -10,7 +10,7 @@ Version Android native de la calculatrice : même affichage et même logique que
 - **Une seule `Activity`.** Les touches, l'écran, les fenêtres et les thèmes sont dessinés
   directement (`Canvas`, `Paint`), sans fichiers XML de mise en page.
 - **Rien n'est demandé** : pas d'Internet, pas de permission.
-- APK release attendu : environ 300 à 500 Ko. Les 7 captures du guide pèsent 210 Ko à elles seules.
+- APK release : **304 Ko**, dont 210 Ko pour les 7 captures du guide. Aucune permission.
 
 ## Structure
 
@@ -40,6 +40,7 @@ En ligne de commande :
 cd android
 echo "sdk.dir=/chemin/vers/Android/Sdk" > local.properties
 ./gradlew :engine:test        # vérifie le moteur contre le site
+./gradlew :app:testDebugUnitTest  # captures d'écran (Robolectric) dans app/build/screenshots
 ./gradlew assembleRelease     # APK : app/build/outputs/apk/release/app-release.apk
 ```
 

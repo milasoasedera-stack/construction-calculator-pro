@@ -72,6 +72,7 @@ class CalcLayout(
 
     var onModeChanged: ((Mode, Boolean) -> Unit)? = null
     private var narrow = true
+    private var applied = false
 
     /** Extra padding for the display cutout. */
     var insetL = 0; var insetT = 0; var insetR = 0; var insetB = 0
@@ -99,7 +100,8 @@ class CalcLayout(
             else -> Mode.DESKTOP
         }
         val newNarrow = wDp <= 480
-        if (newMode != mode || newNarrow != narrow) {
+        if (!applied || newMode != mode || newNarrow != narrow) {
+            applied = true
             mode = newMode
             narrow = newNarrow
             onModeChanged?.invoke(mode, narrow)
